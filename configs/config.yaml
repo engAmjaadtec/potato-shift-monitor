@@ -1,0 +1,95 @@
+# MEAI 502 - Shift-aware quality-drift monitoring for vision-based tuber inspection
+# Every script reads this file. Change values here, never inside the code.
+
+seed: 0
+seeds: [0, 1, 2, 3, 4]          # Layer 1 deep models (use [0, 1, 2] if GPU time runs out)
+quick: false                    # true = tiny run for reproducibility checks (see quick_overrides)
+
+paths:
+  drive_root: /content/drive/MyDrive/MEAI502   # Colab; change for a local run
+  raw: ${drive_root}/raw                       # downloaded datasets go here
+  processed: ${drive_root}/processed           # resized images, manifests
+  images: /content/images                     # resized images on Colab's fast local disk (zipped to Drive)
+  splits: data/splits                          # committed to GitHub
+  models: ${drive_root}/models
+  cache: ${drive_root}/cache                   # prediction cache (label, confidence, embedding)
+  results: results                             # committed to GitHub (CSV + tables + figures)
+
+data:
+  potatocare_dir: ${raw}/potatocare_v2   # Mendeley 7vm7xskfg4 v2
+  multiview_dir: ${raw}/multiview        # Mendeley rgn2d2jb7f v1
+  faria_dir: ${raw}/faria          # Kaggle mukaffimoin/potato-diseases-datasets: overlaps PotatoCare, used only for the leakage check
+  image_size: 224
+  phash_threshold: 6            # Hamming distance <= this -> near-duplicate group
+  # Six-class grouping. Raw folder names are matched by keyword (case-insensitive);
+  # anything unmatched (except healthy) goes to "Other Defect". Check the printed mapping.
+  class_keywords:
+    Healthy: [healthy, fresh, good]
+    Dry Rot: [dry]
+    Soft Rot: [soft]
+    Blackspot Bruising: [blackspot, black spot, black_spot, bruis]   # not 'black': Black Scurf / Blackleg are other diseases
+    Common Scab: [scab]
+  classes: [Healthy, Dry Rot, Soft Rot, Blackspot Bruising, Common Scab, Other Defect]
+  split_fractions: {train: 0.60, val: 0.10, calib: 0.15, pool: 0.15}
+  n_folds: 5
+
+layer1:
+  classical_models: [logreg, svm_rbf, rf, knn]
+  class_weight: balanced
+  feature_groups: [color, texture, shape]      # ablation drops one group at a time
+  deep:
+    batch_size: 32
+    max_epochs: 50
+    patience: 7
+    lr_head: 1.0e-3
+    lr_finetune: 1.0e-4
+    head_epochs: 5
+    weight_decay: 1.0e-4
+    num_workers: 2
+
+# Natural imaging-shift domains from the multi-view dataset (Mendeley rgn2d2jb7f).
+# 'where' filters columns written by src.data.prepare (background from the image border, device from the file name).
+# The Kaggle/Faria set is NOT used as an external test: 426 of its 450 images are byte-identical to PotatoCare images.
+natural_domains:
+  natural_background: {source: multiview, where: {background: concrete}}
+  natural_device: {source: multiview, where: {device: phone_B}}
+
+corruptions:
+  types: [brightness, contrast, gaussian_blur, motion_blur, jpeg]
+  severities: [1, 2, 3]
+
+monitor:
+  batch_size_n: 50
+  n_batches: 300
+  p0: 0.10
+  tau_range: [50, 150]
+  gap_imaging_then_product: 50   # product drift starts this many batches after imaging drift
+  arl0: 200
+  ewma_lambda: 0.2
+  window_batches: 4               # input-drift test window
+  reference_size: 1000            # tubers in the input-test reference
+  pca_dim: 32
+  rff_dim: 128
+  spot_check_k: [20, 50, 100]
+  spot_check_min_per_class: 5     # fewer -> recalibration "inconclusive", previous rates kept
+  calib_replicates: 2000          # in-control streams for limit calibration
+  calib_length: 3000              # batches per in-control stream (run length is censored here)
+  replicates: 500
+  max_delay: 100                  # "missed" if no alarm within this many batches after a change
+
+grid:
+  product: [none, step5, step10, step20, ramp10]
+  imaging_main: [none, brightness-3, gaussian_blur-3, natural_background, natural_device]
+  timing: [product_only, imaging_only, imaging_then_product, simultaneous]
+  classifiers: [mobilenetv2, cnn_scratch, best_classical]
+  charts: [ewma, shewhart]
+  tiers:
+    A: {classifiers: [mobilenetv2], product: [none, step10], imaging: imaging_main}
+    B: {classifiers: [mobilenetv2, cnn_scratch, best_classical], product: [none, step5, step10, step20, ramp10], imaging: imaging_main}
+    C: {classifiers: [mobilenetv2], product: [none, step10], imaging: all}
+
+quick_overrides:
+  replicates: 20
+  calib_replicates: 200
+  calib_length: 1500
+  seeds: [0]

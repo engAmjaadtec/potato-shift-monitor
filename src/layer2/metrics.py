@@ -1,0 +1,111 @@
+"""Run-length, false-alarm, delay, attribution and prevalence metrics for one scenario x monitor."""
+from __future__ import annotations
+
+import numpy as np
+
+from src.layer2.monitors import BOTH, IMAGING, NONE, PRODUCT
+from src.layer2.simulator import NEVER, Streams
+
+TRUTH = {PRODUCT: "product", IMAGING: "imaging", BOTH: "both"}
+
+
+def _first_at_or_after(mask: np.ndarray, start: np.ndarray) -> np.ndarray:
+    """Index of the first True at t >= start (per row), or -1."""
+    R, T = mask.shape
+    t = np.arange(T)[None, :]
+    m = mask & (t >= start[:, None])
+    hit = m.any(1)
+    return np.where(hit, m.argmax(1), -1)
+
+
+def evaluate(causes: np.ndarray, est: np.ndarray, st: Streams, max_delay: int, attribute: bool) -> dict:
+    """causes (R,T) int8: 0 none, 1 product, 2 imaging, 3 both (M0/M1/Oracle only use 1)."""
+    R, T = causes.shape
+    t = np.arange(T)[None, :]
+    prod_on = t >= st.tau_p[:, None]
+    img_on = t >= st.tau_i[:, None]
+    claims_prod = (causes == PRODUCT) | (causes == BOTH)
+    claims_img = (causes == IMAGING) | (causes == BOTH)
+    out = {}
+
+    # false alarms per 100 batches: a product claim while no product drift is active,
+    # or an imaging claim while no imaging drift is active
+    off_p = ~prod_on
+    out["false_product_per100"] = 100 * (claims_prod & off_p).sum() / max(off_p.sum(), 1)
+    false_img = (causes == IMAGING) & ~img_on
+    out["false_imaging_per100"] = 100 * false_img.sum() / max((~img_on).sum(), 1)
+    out["false_any_per100"] = 100 * ((claims_prod & off_p) | false_img).sum() / R / T
+    in_ctrl = off_p & ~img_on
+    out["in_control_alarms_per100"] = 100 * ((causes != NONE) & in_ctrl).sum() / max(in_ctrl.sum(), 1)
+
+    # detection delay after a real product change (claims of product or both)
+    has_p = st.tau_p < NEVER
+    if has_p.any():
+        first = _first_at_or_after(claims_prod[has_p], st.tau_p[has_p])
+        delay = np.where(first >= 0, first - st.tau_p[has_p], np.inf)
+        det = delay <= max_delay
+        out["ced_batches"] = float(delay[det].mean()) if det.any() else np.nan
+        out["ced_ci_low"], out["ced_ci_high"] = _boot_ci(delay[det])
+        out["missed_rate"] = float(1 - det.mean())
+        out["ced_tubers"] = out["ced_batches"] * st.n if det.any() else np.nan
+    # prevalence error
+    true_frac = st.y.mean(2)
+    change = np.minimum(st.tau_p, st.tau_i)
+    post = t >= np.where(change < NEVER, change, 0)[:, None]
+    out["mae_all_pp"] = 100 * float(np.abs(est - true_frac).mean())
+    out["mae_post_pp"] = 100 * float(np.abs(est - true_frac)[post].mean())
+
+    # cause attribution: first alarm after the first change (and, for imaging-then-product, after tau_p)
+    events = []  # (truth, claimed)
+    any_alarm = causes != NONE
+    t1 = np.minimum(st.tau_p, st.tau_i)
+    has1 = t1 < NEVER
+    if has1.any():
+        f = _first_at_or_after(any_alarm[has1], t1[has1])
+        rows = np.flatnonzero(has1)
+        for r, a in zip(rows, f):
+            if a < 0 or a - t1[r] > max_delay:
+                truth = _truth(st, r, t1[r])
+                events.append((truth, NONE))
+                continue
+            events.append((_truth(st, r, a), int(causes[r, a])))
+    two = (st.tau_i < st.tau_p) & (st.tau_p < NEVER)
+    if two.any():
+        f = _first_at_or_after(claims_prod[two] | (causes[two] == IMAGING), st.tau_p[two])
+        for r, a in zip(np.flatnonzero(two), f):
+            flagged = ((causes[r, st.tau_i[r] : st.tau_p[r]] == IMAGING) | (causes[r, st.tau_i[r] : st.tau_p[r]] == BOTH)).any()
+            truth = PRODUCT if flagged else BOTH
+            claimed = NONE if (a < 0 or a - st.tau_p[r] > max_delay) else int(causes[r, a])
+            events.append((truth, claimed))
+    if events:
+        ev = np.array(events)
+        alarmed = ev[:, 1] != NONE
+        out["wrong_cause_rate"] = float((ev[alarmed, 0] != ev[alarmed, 1]).mean()) if alarmed.any() else np.nan
+        if attribute:
+            for tr in (PRODUCT, IMAGING, BOTH):
+                for cl in (PRODUCT, IMAGING, BOTH, NONE):
+                    out[f"conf_{TRUTH[tr]}_{'none' if cl == NONE else TRUTH[cl]}"] = int(((ev[:, 0] == tr) & (ev[:, 1] == cl)).sum())
+            labels = [PRODUCT, IMAGING, BOTH]
+            f1s = []
+            for c in labels:
+                tp = ((ev[:, 0] == c) & (ev[:, 1] == c)).sum()
+                fp = ((ev[:, 0] != c) & (ev[:, 1] == c)).sum()
+                fn = ((ev[:, 0] == c) & (ev[:, 1] != c)).sum()
+                if (ev[:, 0] == c).any():
+                    f1s.append(2 * tp / max(2 * tp + fp + fn, 1))
+            out["attribution_macro_f1"] = float(np.mean(f1s)) if f1s else np.nan
+    return out
+
+
+def _truth(st: Streams, r: int, a: int) -> int:
+    p = a >= st.tau_p[r]
+    i = a >= st.tau_i[r]
+    return BOTH if (p and i) else PRODUCT if p else IMAGING if i else NONE
+
+
+def _boot_ci(x: np.ndarray, B: int = 1000, seed: int = 0):
+    if len(x) < 2:
+        return np.nan, np.nan
+    rng = np.random.default_rng(seed)
+    means = x[rng.integers(0, len(x), (B, len(x)))].mean(1)
+    return float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
