@@ -155,8 +155,10 @@ def ci(row, a="ced_batches"):
     return f"{row[a]:.1f} [{row['ced_ci_low']:.1f}, {row['ced_ci_high']:.1f}]" if pd.notna(row.get(a)) else "--"
 
 
-def table_t3(g: pd.DataFrame, out: Path, clf: str, chart: str, main_m2: str, name: str):
+def table_t3(g: pd.DataFrame, out: Path, clf: str, chart: str, main_m2: str, name: str, compact: bool = False):
     g = g[(g["classifier"] == clf) & (g["chart"] == chart)]
+    if compact:  # main paper: every product level alone, mixed scenarios only with the +10 pp step
+        g = g[(g["timing"].isin(["in_control", "product_only", "imaging_only"])) | (g["product"] == "step10")]
     if g.empty:
         return
     post = main_m2.replace("k=50", "k=100")[:-1] + ",J>=0.5]"
@@ -192,7 +194,8 @@ def table_t3(g: pd.DataFrame, out: Path, clf: str, chart: str, main_m2: str, nam
     note = (f"{chart.upper()} charts, classifier {NICE.get(clf, clf)}, every monitor calibrated by simulation to ARL$_0$ = 200 batches; 500 streams per row. "
             "No drift and imaging rows: false product alarms per 100 batches. Product rows: conditional expected delay in batches of 50 tubers (missed-detection rate if above 0). "
             "Mixed rows: delay after the product change / wrong-cause rate of the first alarms. $^\\dagger$Post-hoc rule (k = 100): a spot-check with TPR $-$ FPR $<$ 0.5 marks the camera unreliable and suspends product alarms.")
-    (out / f"{name}.tex").write_text(latex_table(t, "Main monitoring result.", f"tab:{name}", note, "lccccc"))
+    cap = "Main monitoring result." if compact else "Full monitoring grid (all product levels)."
+    (out / f"{name}.tex").write_text(latex_table(t, cap, f"tab:{name}", note, "lccccc"))
 
 
 def table_t4(g: pd.DataFrame, out: Path, clf: str, main_m2: str):
@@ -209,15 +212,25 @@ def table_t4(g: pd.DataFrame, out: Path, clf: str, main_m2: str):
     (out / "T4_attribution.tex").write_text(latex_table(t, "Cause attribution of M2 (counts of first alarms after each change, all scenarios pooled).", "tab:t4"))
 
 
-def table_t2(g: pd.DataFrame, out: Path, clf: str, main_m2: str):
-    s = g[(g["classifier"] == clf) & (g["chart"] == "ewma") & g["monitor"].isin(["M0", "M1", main_m2])]
+def table_t2(g: pd.DataFrame, out: Path, clf: str, main_m2: str, best: str | None = None):
+    s = g[(g["chart"] == "ewma") & g["monitor"].isin(["M0", "M1", main_m2])]
+    s = s[s["timing"].isin(["in_control", "imaging_only"]) | ((s["timing"] == "product_only") & (s["product"] == "step10")) | ((s["timing"] == "simultaneous") & (s["product"] == "step10"))]
     if s.empty:
         return
-    s = s.assign(col=np.where(s["timing"] == "in_control", "No drift", np.where(s["timing"] == "product_only", "Product " + s["product"], np.where(s["timing"] == "imaging_only", s["imaging"], s["imaging"] + " + " + s["product"]))))
-    p = s.pivot_table(index="monitor", columns="col", values="mae_post_pp", aggfunc="mean").round(2)
-    p.index = [{"M0": "Classify \\& count (M0)", "M1": "Adjusted count (M1)"}.get(i, "M2 after spot-check") for i in p.index]
-    p = p.reset_index().rename(columns={"index": "Estimator"})
-    (out / "T2_prevalence_mae.tex").write_text(latex_table(p, "Batch defect-rate estimation error (MAE, percentage points) after the change point.", "tab:t2"))
+    lab = np.where(s["timing"] == "in_control", "No drift", np.where(s["timing"] == "product_only", "Product +10 pp",
+                   np.where(s["timing"] == "imaging_only", s["imaging"].str.replace("_", " "), s["imaging"].str.replace("_", " ") + " + product +10 pp")))
+    s = s.assign(Scenario=lab, Est=s["monitor"].map({"M0": "M0", "M1": "M1", main_m2: "M2"}))
+    parts = []
+    for c in [x for x in [clf, best] if x and x in set(s["classifier"])]:
+        p = s[s["classifier"] == c].pivot_table(index="Scenario", columns="Est", values="mae_post_pp", aggfunc="mean").round(1)
+        p.columns = [f"{NICE.get(c, c).split(',')[0]} {x}" for x in p.columns]
+        parts.append(p)
+    t = pd.concat(parts, axis=1).reset_index()
+    order = ["No drift", "Product +10 pp"]
+    t = t.assign(o=t["Scenario"].map(lambda x: order.index(x) if x in order else (2 if "+" not in x else 3))).sort_values(["o", "Scenario"]).drop(columns="o")
+    t.to_csv(out / "T2_prevalence_mae.csv", index=False)
+    note = "Mean absolute error of the batch defect-rate estimate after the change point, in percentage points (EWMA streams, 500 per row). M0 = classify and count, M1 = adjusted count with calibration-split error rates, M2 = adjusted count with spot-check re-estimated rates (k = 50)."
+    (out / "T2_prevalence_mae.tex").write_text(latex_table(t, "Defect-rate estimation error.", "tab:t2", note))
 
 
 def table_ablation_m2(g: pd.DataFrame, out: Path, clf: str):
@@ -227,6 +240,10 @@ def table_ablation_m2(g: pd.DataFrame, out: Path, clf: str):
     agg = s.groupby("monitor").agg(false_alarms=("false_product_per100", "mean"), ced=("ced_batches", "mean"), wrong=("wrong_cause_rate", "mean"),
                                    attr_f1=("attribution_macro_f1", "mean"), inconclusive=("inconclusive_spotchecks", "sum")).reset_index()
     agg = agg.round(3)
+    agg["monitor"] = agg["monitor"].map(lambda m: {"M2[mmd,label,k=50]": "M2 (pre-registered: MMD, label-aware, k = 50)", "M2[mmd,plain,k=50]": "plain reference (not label-aware)",
+        "M2[ks,label,k=50]": "KS on confidence instead of MMD", "M2[mmd,label,k=0]": "no spot-check (k = 0)", "M2[mmd,label,k=20]": "k = 20", "M2[mmd,label,k=100]": "k = 100",
+        "M2[mmd,label,k=50,J>=0.5]": "k = 50 + J rule (post-hoc)", "M2[mmd,label,k=100,J>=0.5]": "k = 100 + J rule (post-hoc)"}.get(m, m))
+    agg["inconclusive"] = agg["inconclusive"].astype(int)
     agg.columns = ["M2 variant", "False product alarms / 100", "CED (batches)", "Wrong-cause rate", "Attribution macro-F1", "Inconclusive spot-checks"]
     (out / "T_ablation_m2.tex").write_text(latex_table(agg, "Ablation of M2 (EWMA, averaged over all scenarios of the tier).", "tab:abl_m2"))
     agg.to_csv(out / "T_ablation_m2.csv", index=False)
@@ -328,10 +345,12 @@ def main():
     fig_f2(res, figs)
     g = load_grid(res, args.tier)
     if not g.empty:
-        table_t3(g, out, args.classifier, "ewma", main_m2, "T3_main_ewma")
-        table_t3(g, out, args.classifier, "shewhart", "M2[mmd,label,k=50]", "T3_main_shewhart")
+        table_t3(g, out, args.classifier, "ewma", main_m2, "T3_main_ewma", compact=True)
+        table_t3(g, out, args.classifier, "ewma", main_m2, "T3_full_ewma")
+        table_t3(g, out, args.classifier, "shewhart", main_m2, "T3_main_shewhart", compact=True)
         table_t4(g, out, args.classifier, main_m2)
-        table_t2(g, out, args.classifier, main_m2)
+        best = (res / "best_classical.txt").read_text().strip() if (res / "best_classical.txt").exists() else None
+        table_t2(g, out, args.classifier, main_m2, best)
         table_ablation_m2(g, out, args.classifier)
         fig_f5(g, res, figs, main_m2)
         fig_f6(g, figs, args.classifier)
