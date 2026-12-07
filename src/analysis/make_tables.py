@@ -18,6 +18,8 @@ import pandas as pd
 from src.utils import ensure_dir, load_config, log
 
 NICE = {"logreg": "Logistic regression", "svm_rbf": "SVM (RBF)", "rf": "Random forest", "knn": "k-NN", "majority": "Majority class",
+        "svm_rbf[color]": "SVM (RBF), colour only", "svm_rbf[color+texture]": "SVM (RBF), colour+texture",
+        "rf[color]": "Random forest, colour only", "rf[color+texture]": "Random forest, colour+texture",
         "cnn_scratch": "CNN from scratch", "mobilenetv2": "MobileNetV2 fine-tuned", "mobilenetv2_noaug": "MobileNetV2, no augmentation",
         "mnv2_emb_svm": "MobileNetV2 emb. + SVM"}
 DOM = {"pool": "clean", "brightness-3": "bright-3", "gaussian_blur-3": "blur-3", "natural_background": "background", "natural_device": "device"}
@@ -48,11 +50,11 @@ def table_layer1(res: Path, out: Path):
     cl = res / "layer1_classical.csv"
     if cl.exists():
         c = pd.read_csv(cl)
-        c = c[~c["model"].str.contains(r"\[")]
         for _, r in c.iterrows():
             rows.append({"Model": NICE.get(r["model"], r["model"]), "CV macro-F1": pm(r["cv_macro_f1_mean"], r["cv_macro_f1_std"]),
                          "Test macro-F1": pm(r.get("pool:macro_f1")), "Defect recall": pm(r.get("pool:defect_recall")), "ECE": pm(r.get("pool:ece")),
-                         **{f"F1 {v}": pm(r.get(f"{k}:macro_f1")) for k, v in DOM.items() if k != "pool"},
+                         "F1 bright-3": pm(r.get("brightness-3:macro_f1")), "F1 blur-3": pm(r.get("gaussian_blur-3:macro_f1")),
+                         "FPR background": pm(r.get("natural_background:fpr")), "FPR device": pm(r.get("natural_device:fpr")),
                          "CPU ms": pm(r.get("cpu_ms_per_tuber"), d=1)})
     dp = res / "layer1_deep.csv"
     if dp.exists():
@@ -62,13 +64,15 @@ def table_layer1(res: Path, out: Path):
                 if col not in g or g[col].isna().all():
                     return "--"
                 return pm(g[col].mean(), g[col].std(ddof=1) if len(g) > 1 else None, dd)
-            rows.append({"Model": NICE.get(m, m), "CV macro-F1": ms("cv_macro_f1_mean"), "Test macro-F1": ms("pool:macro_f1"),
+            cv = pm(g["cv_macro_f1_mean"].iloc[0], g["cv_macro_f1_std"].iloc[0]) if "cv_macro_f1_mean" in g and g["cv_macro_f1_mean"].notna().any() else "--"
+            rows.append({"Model": NICE.get(m, m), "CV macro-F1": cv, "Test macro-F1": ms("pool:macro_f1"),
                          "Defect recall": ms("pool:defect_recall"), "ECE": ms("pool:ece"),
-                         **{f"F1 {v}": ms(f"{k}:macro_f1") for k, v in DOM.items() if k != "pool"}, "CPU ms": ms("cpu_ms_per_tuber", 1)})
+                         "F1 bright-3": ms("brightness-3:macro_f1"), "F1 blur-3": ms("gaussian_blur-3:macro_f1"),
+                         "FPR background": ms("natural_background:fpr"), "FPR device": ms("natural_device:fpr"), "CPU ms": ms("cpu_ms_per_tuber", 1)})
     if not rows:
         return
     t = pd.DataFrame(rows)
-    note = "Classical models: mean $\\pm$ std over 5 group-aware CV folds (train+val) and one test on the held-out stream pool. Deep models: mean $\\pm$ std over seeds. Natural shifts (background, device) report binary-level metrics only where six-class labels do not apply."
+    note = "Classical and embedding models: CV = mean $\\pm$ std over 5 group-aware folds of train+val; test = one run on the held-out stream pool. Deep models: mean $\\pm$ std over seeds (3; 2 without augmentation). bright-3 / blur-3 = corrupted stream pool (six-class macro-F1). Background / device = natural multi-view shift, binary false-positive rate (healthy tubers flagged as defective)."
     (out / "T1_layer1.tex").write_text(latex_table(t, "Layer 1 classifiers on clean and shifted images.", "tab:layer1", note))
     t.to_csv(out / "T1_layer1.csv", index=False)
 
@@ -155,26 +159,40 @@ def table_t3(g: pd.DataFrame, out: Path, clf: str, chart: str, main_m2: str, nam
     g = g[(g["classifier"] == clf) & (g["chart"] == chart)]
     if g.empty:
         return
-    mons = ["M0", "M1", main_m2, "Oracle"]
+    post = main_m2.replace("k=50", "k=100")[:-1] + ",J>=0.5]"
+    mons = [("M0", "M0 naive"), ("M1", "M1 corrected"), (main_m2, "M2 shift-aware"), (post, "M2 + $J$ rule$^\\dagger$"), ("Oracle", "Oracle")]
+    order = {"in_control": 0, "product_only": 1, "imaging_only": 2, "imaging_then_product": 3, "simultaneous": 4}
+    prod_order = {"none": 0, "step5": 1, "step10": 2, "step20": 3, "ramp10": 4}
+    keys = g[["timing", "product", "imaging"]].drop_duplicates()
+    keys = keys.assign(o1=keys["timing"].map(order), o2=keys["product"].map(prod_order)).sort_values(["o1", "o2", "imaging"])
     rows = []
-    for (timing, prod, img), s in g.groupby(["timing", "product", "imaging"], sort=False):
-        s = s.set_index("monitor")
-        label = {"in_control": "In control", "product_only": f"Product {prod}", "imaging_only": f"Imaging: {img}",
-                 "imaging_then_product": f"Imaging ({img}) then product {prod}", "simultaneous": f"Simultaneous: {img} + {prod}"}[timing]
-        if timing in ("in_control", "imaging_only"):
-            metric = "False alarms / 100 batches"
-            vals = [f"{s.loc[m, 'false_product_per100']:.2f}" if m in s.index else "--" for m in mons]
-        elif timing == "product_only":
-            metric = "CED, batches [95\\% CI] $\\cdot$ missed"
-            vals = [f"{ci(s.loc[m])} $\\cdot$ {s.loc[m, 'missed_rate']:.2f}" if m in s.index else "--" for m in mons]
-        else:
-            metric = "CED $\\cdot$ wrong-cause rate"
-            vals = [f"{s.loc[m, 'ced_batches']:.1f} $\\cdot$ {s.loc[m, 'wrong_cause_rate']:.2f}" if m in s.index and pd.notna(s.loc[m, "ced_batches"]) else "--" for m in mons]
-        rows.append([label, metric] + vals)
-    t = pd.DataFrame(rows, columns=["Scenario", "Metric", "M0 naive", "M1 corrected", "M2 shift-aware", "Oracle"])
+    for _, k in keys.iterrows():
+        s = g[(g["timing"] == k["timing"]) & (g["product"] == k["product"]) & (g["imaging"] == k["imaging"])].set_index("monitor")
+        img = str(k["imaging"]).replace("_", " ")
+        label = {"in_control": "No drift", "product_only": f"Product {k['product']}", "imaging_only": f"Imaging: {img}",
+                 "imaging_then_product": f"{img}, then product {k['product']}", "simultaneous": f"{img} + product {k['product']}"}[k["timing"]]
+        vals = []
+        for m, _ in mons:
+            if m not in s.index:
+                vals.append("--")
+                continue
+            r = s.loc[m]
+            if k["timing"] in ("in_control", "imaging_only"):
+                vals.append(f"{r['false_product_per100']:.2f}")
+            elif k["timing"] == "product_only":
+                miss = f" ({r['missed_rate']:.2f})" if r["missed_rate"] > 0 else ""
+                vals.append(f"{r['ced_batches']:.1f}{miss}")
+            else:
+                wc = "--" if m == "Oracle" else f"{r['wrong_cause_rate']:.2f}"
+                ced = "--" if pd.isna(r["ced_batches"]) else f"{r['ced_batches']:.1f}"
+                vals.append(f"{ced} / {wc}")
+        rows.append([label] + vals)
+    t = pd.DataFrame(rows, columns=["Scenario"] + [n for _, n in mons])
     t.to_csv(out / f"{name}.csv", index=False)
-    note = f"All monitors calibrated by simulation to the same in-control ARL$_0$ = 200 batches ({chart.upper()}, classifier: {NICE.get(clf, clf)}). Means over the grid's replicate streams; delay in batches of 50 tubers."
-    (out / f"{name}.tex").write_text(latex_table(t, "Main monitoring result.", f"tab:{name}", note, "llcccc"))
+    note = (f"{chart.upper()} charts, classifier {NICE.get(clf, clf)}, every monitor calibrated by simulation to ARL$_0$ = 200 batches; 500 streams per row. "
+            "No drift and imaging rows: false product alarms per 100 batches. Product rows: conditional expected delay in batches of 50 tubers (missed-detection rate if above 0). "
+            "Mixed rows: delay after the product change / wrong-cause rate of the first alarms. $^\\dagger$Post-hoc rule (k = 100): a spot-check with TPR $-$ FPR $<$ 0.5 marks the camera unreliable and suspends product alarms.")
+    (out / f"{name}.tex").write_text(latex_table(t, "Main monitoring result.", f"tab:{name}", note, "lccccc"))
 
 
 def table_t4(g: pd.DataFrame, out: Path, clf: str, main_m2: str):
