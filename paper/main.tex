@@ -67,7 +67,7 @@ We therefore ask one question that can fail: \emph{when a potato line's images c
 
 \section{Related Work}
 Machine vision for potatoes has moved steadily closer to the real line: from leaves to tubers, from the lab bench to the conveyor, and from single snapshots to change over time.
-We follow that journey through five strands and add a final stop no study has reached: from alerting to explaining (the research matrix is in Table~\ref{tab:matrix}, Appendix~A).
+We follow that journey through five strands and add a final stop no study has reached: from alerting to explaining (the full research matrix is in the supplementary appendix).
 
 \paragraph{From leaves to tubers to the line.}
 Early inspection used hand-crafted colour and texture features with conventional classifiers \citep{brosnan2004,razmjooy2012}; deep learning made its name on leaf images such as PlantVillage \citep{mohanty2016,hughes2015}.
@@ -172,7 +172,7 @@ A hybrid classifies frozen MobileNetV2 embeddings with an SVM.
 Each deep configuration uses three seeds (two for the no-augmentation ablation, because of the free GPU quota); probabilities are calibrated by temperature scaling on validation \citep{guo2017}.
 
 \subsection{Imaging-drift suite and prediction cache}
-Every classifier is run once on every stream-pool image under brightness, contrast, Gaussian blur, motion blur and JPEG corruptions at three severities in the style of \citet{hendrycks2019} (parameters in Appendix~B), and on the two natural domains.
+Every classifier is run once on every stream-pool image under brightness, contrast, Gaussian blur, motion blur and JPEG corruptions at three severities in the style of \citet{hendrycks2019} (parameters in the supplementary appendix), and on the two natural domains.
 Each prediction, calibrated confidence and MobileNetV2 embedding is cached, so every stream is re-sampled from real outputs at negligible cost.
 
 \subsection{Stream simulator}
@@ -221,7 +221,7 @@ The CNN trained from scratch was weak and unstable (0.596 $\pm$ 0.100), which sh
 On a CPU, MobileNetV2 needed 31.9 ms per tuber, about the same as the SVM including feature extraction (32.5 ms), and the random forest was the slowest (112 ms; Table~\ref{tab:cost}).
 
 \paragraph{Ablations.}
-Adding HOG and mask-shape features \emph{lowered} every classical model: the SVM fell from 0.759 (colour+texture) to 0.668 (all groups) and the random forest from 0.741 to 0.639 (Table~\ref{tab:abl_feat}).
+Adding HOG and mask-shape features \emph{lowered} every classical model: the SVM fell from 0.759 (colour+texture) to 0.668 (all groups) and the random forest from 0.741 to 0.639 (Table~\ref{tab:layer1}).
 Augmentation did not help MobileNetV2: without it the test macro-F1 was 0.925 $\pm$ 0.020 (2 seeds; McNemar $p = 0.17$ against seed 0 with augmentation), and it was no more robust to blur.
 
 \paragraph{Clean accuracy does not predict robustness.}
@@ -245,7 +245,7 @@ On the separate stream pool, M0 and M1 raised 1.18 false alarms per 100 batches 
 Under imaging drift the gap became large (Table~\ref{tab:T3_main_ewma}): with blur, the concrete background or the second phone, M0 raised 66.3--67.9 false product alarms per 100 batches, an alarm in two of every three batches.
 No limit setting repairs this: when the limits are widened to 1.8 times the calibrated width, M0 still raises 66 false alarms per 100 batches under blur (Figure~\ref{fig:f4}).
 Brightness, which barely moved MobileNetV2's error rates, left M0 close to its in-control rate (1.68).
-With the SVM, brightness was harmful as well (61.0 false alarms per 100 batches), and with the CNN blur was nearly harmless (9.1), so whether an imaging change is dangerous depends on the classifier (Figure~\ref{fig:f5}, Appendix).
+With the SVM, brightness was harmful as well (61.0 false alarms per 100 batches), and with the CNN blur was nearly harmless (9.1), so whether an imaging change is dangerous depends on the classifier (supplementary appendix, Figure~S1).
 H1 is supported.
 
 \input{tables/T3_main_ewma}
@@ -302,7 +302,6 @@ Healthy tubers were recognised almost perfectly on clean images (F1 0.996), whic
 \paragraph{Monitor errors.}
 M2's wrong causes concentrated in two places: slow ramps, where the first alarm often came after the input test had already been re-baselined (product F1 0.48), and simultaneous harmful drift with the camera-health rule, where the product change is hidden by design.
 
-\input{tables/T_ablation_features}
 \input{tables/T_ablation_m2}
 
 \section{Limitations}
@@ -310,7 +309,7 @@ Streams are re-sampled from public images rather than recorded on a conveyor, an
 PotatoCare is small (3,859 images), some classes are tiny (47 Common Scab images), and the monitor therefore works at the binary level.
 The multi-view background labels come from clustering image borders (5,481 vs.\ 3,625 images although every tuber was photographed on both backgrounds), and the phone is confounded with the collection period, so the two natural shifts are approximate.
 M0 and M1 exceeded their target in-control false-alarm rate on the stream pool (1.18 vs.\ 0.5 per 100 batches) because the calibration split slightly underestimated the pool's FPR.
-Shewhart limits on binomial counts are discrete, so their achieved ARL$_0$ ranged from 105 to 1,039; we therefore report EWMA charts in the main text and Shewhart results in the appendix.
+Shewhart limits on binomial counts are discrete, so their achieved ARL$_0$ ranged from 105 to 1,039; we therefore report EWMA charts in the main text and Shewhart results in the supplementary appendix.
 The camera-health rule was designed after seeing the results and needs confirmation on new data.
 Deep models use three seeds (two without augmentation) because of the free GPU quota, and the full corruption grid (Tier~C) was not run.
 
@@ -325,50 +324,5 @@ Claude (Anthropic) was used to plan the project, write and test parts of the cod
 
 \bibliography{refs}
 % acl.sty already sets \bibliographystyle{acl_natbib}
-
-\appendix
-\section{Research matrix}
-\label{app:matrix}
-Table~\ref{tab:matrix} summarises the papers closest to this work.
-\begin{table*}[t]
-\centering
-\small
-\caption{Research matrix: data and method, result, limitation and relevance of each closest paper.}
-\label{tab:matrix}
-\begin{tabular}{@{}p{2.2cm}p{3.2cm}p{3.2cm}p{2.8cm}p{3.0cm}@{}}
-\toprule
-Paper & Data and method & Result & Limitation & Relevance here \\
-\midrule
-\citet{razmjooy2012} & Potato images; colour and shape features, classical classifiers & Real-time sorting of defects on a bench rig & Single tubers, lab setting & Classical baseline family (Layer 1) \\
-\citet{oppenheim2019} & Tuber images; CNN & Deep learning detects tuber diseases & One tuber at a time, no lot signal & Deep baseline on tubers \\
-\citet{wang2021} & Tuber surface images; fine-tuned detectors & Transfer learning detects surface defects & No shift during use & Supports fine-tuning MobileNetV2 \\
-\citet{korchagin2021} & Conveyor images; SIFT/HOG pipelines & Up to 100 tubers per second & No monitoring of drift & Classical models remain competitive \\
-\citet{li2025} & Six grading classes; improved YOLOv5s & 30.7 frames per second & Per-tuber only & Line-speed feasibility \\
-\citet{marino2020} & Six potato defect classes; adversarial domain adaptation & Average F1 fell to 0.46 under brightness or cultivar change; adaptation restored 0.84 & Assumes the shift is known & Direct evidence that imaging shift breaks classifiers \\
-\citet{gao2024} & Field potato disease images; multi-source domain adaptation & Better cross-domain recognition & Adapts the model, no lot decisions & Same gap as above \\
-\citet{ho2011} & Attribute charts with inspection errors & $np$ chart corrected for known error rates & Rates fixed and known & Basis of M1 \\
-\citet{chen2022} & $p$ chart with measurement-error correction & Sensitivity to misspecified rates & No vision model, no shift & Basis of M1 \\
-\citet{kang2026} & CNN defect probability into an EWMA chart (MODERN) & Bootstrap-calibrated deep monitoring & No imaging drift, no cause & Closest prior system \\
-\citet{lipton2018} & Black-box shift estimation (BBSE) & Recovers prevalence under label shift & Assumes $p(x\mid y)$ fixed & Prevalence correction in M1/M2 \\
-\citet{forman2008} & Classify-and-count vs.\ adjusted count & Adjusted count removes bias & Fixed error rates & Estimators compared in Table~\ref{tab:t2} \\
-\citet{rabanser2019} & Two-sample tests on embeddings & Best offline shift detection & Offline, not a sequential monitor & Input test of M2 \\
-\citet{podkopaev2022} & Sequential risk tracking & Alarms should target harmful shift & Needs labels & Explains why M2 over-alarms on harmless brightness \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\section{Corruption parameters}
-Brightness: $+0.1/+0.3/+0.5$ on the HSV value channel; contrast factor $0.6/0.4/0.2$; Gaussian blur $\sigma=1/3/6$ px; horizontal motion blur kernel $7/15/25$ px; JPEG quality $30/15/7$.
-
-\section{Additional results}
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.48\textwidth]{figures/F5_classifier_vs_monitor.pdf}
-\includegraphics[width=0.48\textwidth]{figures/F6_spotcheck_budget.pdf}
-\caption{Left: defect recall under imaging drift vs.\ false alarms of M0 and M2, per classifier. Right: defect-rate error vs.\ spot-check size $k$.}
-\label{fig:f5}
-\end{figure}
-\input{tables/T3_full_ewma}
-\input{tables/T3_main_shewhart}
 
 \end{document}

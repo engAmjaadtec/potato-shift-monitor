@@ -91,7 +91,7 @@ def table_cost(res: Path, out: Path):
                          "CPU ms / tuber": pm(g["cpu_ms_per_tuber"].mean(), d=1) if "cpu_ms_per_tuber" in g and g["cpu_ms_per_tuber"].notna().any() else "--"})
     if rows:
         t = pd.DataFrame(rows)
-        (out / "T_cost.tex").write_text(latex_table(t, "Cost of each classifier (training on a Colab T4 GPU or CPU; inference on CPU, batch size 1, including feature extraction for classical models).", "tab:cost"))
+        (out / "T_cost.tex").write_text(latex_table(t, "Cost of each classifier (training on a Colab T4 GPU or CPU; inference on CPU, batch size 1, including feature extraction for classical models).", "tab:cost").replace("table*", "table"))
 
 
 def table_ablation_features(res: Path, out: Path):
@@ -209,7 +209,7 @@ def table_t4(g: pd.DataFrame, out: Path, clf: str, main_m2: str):
         rows.append([tr.capitalize()] + [int(tot.get(f"conf_{tr}_{cl}", 0)) for cl in ("product", "imaging", "both", "none")])
     t = pd.DataFrame(rows, columns=["True $\\backslash$ reported", "Product", "Imaging", "Both", "No alarm"])
     t.to_csv(out / "T4_attribution.csv", index=False)
-    (out / "T4_attribution.tex").write_text(latex_table(t, "Cause attribution of M2 (counts of first alarms after each change, all scenarios pooled).", "tab:t4"))
+    (out / "T4_attribution.tex").write_text(latex_table(t, "Cause attribution of M2 (counts of first alarms after each change, all scenarios pooled).", "tab:t4").replace("table*", "table"))
 
 
 def table_t2(g: pd.DataFrame, out: Path, clf: str, main_m2: str, best: str | None = None):
@@ -265,7 +265,7 @@ def fig_f3(res: Path, figs: Path):
             out[i] = s
         return out
 
-    fig, axes = plt.subplots(3, 1, figsize=(7, 6), sharex=True)
+    fig, axes = plt.subplots(3, 1, figsize=(7, 4.2), sharex=True)
     panels = [("(a) M0 - naive chart on predicted defects", z["est_m0"], z["alarm_m0"], None),
               ("(b) M1 - corrected chart (fixed error rates)", z["est_m1"], z["alarm_m1"], None),
               ("(c) M2 - shift-aware monitor", z["est_m2"], z["cause_m2"] > 0, z["cause_m2"])]
