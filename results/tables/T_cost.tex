@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Cost of each classifier (training on a Colab T4 GPU or CPU; inference on CPU, batch size 1, including feature extraction for classical models).}
+\label{tab:cost}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+Model & Size (MB) & Train time (s) & CPU ms / tuber \\
+\midrule
+Logistic regression & 0.03 & 3.0 & 53.0 \\
+SVM (RBF) & 7.41 & 9.7 & 32.7 \\
+Random forest & 18.75 & 14.6 & 112.4 \\
+k-NN & 0.66 & 0.3 & 34.1 \\
+MobileNetV2 fine-tuned & 9.17 & 411 & 31.9 \\
+CNN from scratch & 4.73 & 443 & 102.7 \\
+MobileNetV2, no augmentation & 9.18 & 129 & 43.7 \\
+MobileNetV2 emb. + SVM & -- & 80 & -- \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}

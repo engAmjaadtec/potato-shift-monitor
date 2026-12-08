@@ -1,0 +1,56 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Full monitoring grid (all product levels).}
+\label{tab:T3_full_ewma}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccc}
+\toprule
+Scenario & M0 naive & M1 corrected & M2 shift-aware & M2 + $J$ rule$^\dagger$ & Oracle \\
+\midrule
+No drift & 1.18 & 1.18 & 0.94 & 0.55 & 0.53 \\
+Product step5 & 4.1 & 4.1 & 8.0 & 7.7 & 5.3 \\
+Product step10 & 1.3 & 1.3 & 2.2 & 2.2 & 1.7 \\
+Product step20 & 0.3 & 0.3 & 0.6 & 0.6 & 0.5 \\
+Product ramp10 & 13.7 & 13.7 & 19.2 & 20.1 & 16.8 \\
+Imaging: brightness-3 & 1.68 & 1.68 & 3.14 & 2.14 & 0.52 \\
+Imaging: gaussian blur-3 & 66.34 & 66.34 & 32.42 & 0.56 & 0.52 \\
+Imaging: natural background & 67.87 & 67.87 & 33.26 & 0.61 & 0.53 \\
+Imaging: natural device & 67.24 & 67.24 & 28.29 & 0.81 & 0.52 \\
+brightness-3, then product step5 & 3.5 / 1.00 & 3.5 / 1.00 & 8.0 / 0.19 & 7.9 / 0.21 & 5.2 / -- \\
+gaussian blur-3, then product step5 & 0.0 / 1.00 & 0.0 / 1.00 & 1.0 / 0.59 & 0.0 / 0.63 & 5.2 / -- \\
+natural background, then product step5 & 0.0 / 1.00 & 0.0 / 1.00 & 1.2 / 0.56 & 0.0 / 0.60 & 5.7 / -- \\
+natural device, then product step5 & 0.0 / 1.00 & 0.0 / 1.00 & 1.6 / 0.56 & 33.1 / 0.61 & 5.3 / -- \\
+brightness-3, then product step10 & 1.4 / 1.00 & 1.4 / 1.00 & 3.0 / 0.15 & 2.7 / 0.16 & 1.8 / -- \\
+gaussian blur-3, then product step10 & 0.0 / 1.00 & 0.0 / 1.00 & 1.0 / 0.61 & 0.0 / 0.61 & 1.7 / -- \\
+natural background, then product step10 & 0.0 / 1.00 & 0.0 / 1.00 & 1.2 / 0.57 & 0.0 / 0.61 & 1.7 / -- \\
+natural device, then product step10 & 0.0 / 1.00 & 0.0 / 1.00 & 1.4 / 0.60 & 22.2 / 0.62 & 1.7 / -- \\
+brightness-3, then product step20 & 0.3 / 1.00 & 0.3 / 1.00 & 0.7 / 0.13 & 0.7 / 0.11 & 0.5 / -- \\
+gaussian blur-3, then product step20 & 0.0 / 1.00 & 0.0 / 1.00 & 0.6 / 0.63 & -- / 0.63 & 0.4 / -- \\
+natural background, then product step20 & 0.0 / 1.00 & 0.0 / 1.00 & 0.9 / 0.61 & -- / 0.62 & 0.5 / -- \\
+natural device, then product step20 & 0.0 / 1.00 & 0.0 / 1.00 & 0.9 / 0.69 & 36.0 / 0.61 & 0.5 / -- \\
+brightness-3, then product ramp10 & 12.0 / 1.00 & 12.0 / 1.00 & 14.7 / 0.25 & 16.9 / 0.26 & 17.0 / -- \\
+gaussian blur-3, then product ramp10 & 0.0 / 1.00 & 0.0 / 1.00 & 1.2 / 0.58 & 0.0 / 0.61 & 16.8 / -- \\
+natural background, then product ramp10 & 0.0 / 1.00 & 0.0 / 1.00 & 1.3 / 0.56 & 0.0 / 0.62 & 16.7 / -- \\
+natural device, then product ramp10 & 0.0 / 1.00 & 0.0 / 1.00 & 1.9 / 0.55 & 43.2 / 0.62 & 16.6 / -- \\
+brightness-3 + product step5 & 4.1 / 1.00 & 4.1 / 1.00 & 9.2 / 0.87 & 9.1 / 0.90 & 5.6 / -- \\
+gaussian blur-3 + product step5 & 0.0 / 1.00 & 0.0 / 1.00 & 0.0 / 0.22 & 0.0 / 1.00 & 5.5 / -- \\
+natural background + product step5 & 0.0 / 1.00 & 0.0 / 1.00 & 0.0 / 0.20 & 0.0 / 1.00 & 5.3 / -- \\
+natural device + product step5 & 0.0 / 1.00 & 0.0 / 1.00 & 0.0 / 0.23 & 4.6 / 0.99 & 5.5 / -- \\
+brightness-3 + product step10 & 1.6 / 1.00 & 1.6 / 1.00 & 3.1 / 0.81 & 3.0 / 0.86 & 1.8 / -- \\
+gaussian blur-3 + product step10 & 0.0 / 1.00 & 0.0 / 1.00 & 0.0 / 0.24 & 0.0 / 1.00 & 1.8 / -- \\
+natural background + product step10 & 0.0 / 1.00 & 0.0 / 1.00 & 0.0 / 0.20 & 0.0 / 1.00 & 1.8 / -- \\
+natural device + product step10 & 0.0 / 1.00 & 0.0 / 1.00 & 0.0 / 0.22 & 1.6 / 1.00 & 1.8 / -- \\
+brightness-3 + product step20 & 0.4 / 1.00 & 0.4 / 1.00 & 1.0 / 0.69 & 1.0 / 0.73 & 0.5 / -- \\
+gaussian blur-3 + product step20 & 0.0 / 1.00 & 0.0 / 1.00 & 0.0 / 0.22 & 0.0 / 1.00 & 0.5 / -- \\
+natural background + product step20 & 0.0 / 1.00 & 0.0 / 1.00 & 0.0 / 0.24 & 0.0 / 1.00 & 0.5 / -- \\
+natural device + product step20 & 0.0 / 1.00 & 0.0 / 1.00 & 0.0 / 0.19 & 5.0 / 1.00 & 0.5 / -- \\
+brightness-3 + product ramp10 & 12.3 / 1.00 & 12.3 / 1.00 & 16.1 / 0.94 & 17.0 / 0.94 & 16.6 / -- \\
+gaussian blur-3 + product ramp10 & 0.0 / 1.00 & 0.0 / 1.00 & 0.0 / 0.20 & 0.0 / 0.98 & 16.2 / -- \\
+natural background + product ramp10 & 0.0 / 1.00 & 0.0 / 1.00 & 0.0 / 0.17 & 0.0 / 0.98 & 16.9 / -- \\
+natural device + product ramp10 & 0.0 / 1.00 & 0.0 / 1.00 & 0.0 / 0.22 & 3.5 / 0.97 & 16.9 / -- \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\\[2pt]\footnotesize EWMA charts, classifier MobileNetV2 fine-tuned, every monitor calibrated by simulation to ARL$_0$ = 200 batches; 500 streams per row. No drift and imaging rows: false product alarms per 100 batches. Product rows: conditional expected delay in batches of 50 tubers (missed-detection rate if above 0). Mixed rows: delay after the product change / wrong-cause rate of the first alarms. $^\dagger$Post-hoc rule (k = 100): a spot-check with TPR $-$ FPR $<$ 0.5 marks the camera unreliable and suspends product alarms.
+\end{table*}

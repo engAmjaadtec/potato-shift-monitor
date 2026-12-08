@@ -1,0 +1,23 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Ablation of M2 (EWMA, averaged over all scenarios of the tier).}
+\label{tab:abl_m2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccc}
+\toprule
+M2 variant & False product alarms / 100 & CED (batches) & Wrong-cause rate & Attribution macro-F1 & Inconclusive spot-checks \\
+\midrule
+KS on confidence instead of MMD & 8.78 & 2.658 & 0.538 & 0.523 & 200446 \\
+no spot-check (k = 0) & 15.116 & 2.08 & 0.427 & 0.609 & 0 \\
+k = 100 + J rule (post-hoc) & 0.748 & 7.008 & 0.646 & 0.359 & 5818 \\
+k = 100 & 6.343 & 2.975 & 0.471 & 0.585 & 5818 \\
+k = 20 + J rule (post-hoc) & 13.828 & 2.814 & 0.511 & 0.554 & 308485 \\
+k = 20 & 14.599 & 2.209 & 0.429 & 0.612 & 308485 \\
+k = 50 + J rule (post-hoc) & 3.479 & 5.781 & 0.66 & 0.402 & 111033 \\
+M2 (pre-registered: MMD, label-aware, k = 50) & 8.383 & 2.78 & 0.456 & 0.597 & 111033 \\
+plain reference (not label-aware) & 8.708 & 2.755 & 0.449 & 0.6 & 97344 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}

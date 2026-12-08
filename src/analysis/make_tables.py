@@ -33,11 +33,11 @@ def pm(mean, sd=None, d=3):
 
 def latex_table(df: pd.DataFrame, caption: str, label: str, note: str = "", colfmt: str | None = None) -> str:
     colfmt = colfmt or "l" + "c" * (df.shape[1] - 1)
-    lines = ["\\begin{table*}[t]", "\\centering", "\\small", f"\\caption{{{caption}}}", f"\\label{{{label}}}", f"\\begin{{tabular}}{{{colfmt}}}", "\\toprule",
+    lines = ["\\begin{table*}[t]", "\\centering", "\\small", f"\\caption{{{caption}}}", f"\\label{{{label}}}", "\\begin{adjustbox}{max width=\\linewidth}", f"\\begin{{tabular}}{{{colfmt}}}", "\\toprule",
              " & ".join(df.columns) + " \\\\", "\\midrule"]
     for _, r in df.iterrows():
         lines.append(" & ".join(str(v) for v in r.values) + " \\\\")
-    lines += ["\\bottomrule", "\\end{tabular}"]
+    lines += ["\\bottomrule", "\\end{tabular}", "\\end{adjustbox}"]
     if note:
         lines.append(f"\\\\[2pt]\\footnotesize {note}")
     lines.append("\\end{table*}")
@@ -242,7 +242,7 @@ def table_ablation_m2(g: pd.DataFrame, out: Path, clf: str):
     agg = agg.round(3)
     agg["monitor"] = agg["monitor"].map(lambda m: {"M2[mmd,label,k=50]": "M2 (pre-registered: MMD, label-aware, k = 50)", "M2[mmd,plain,k=50]": "plain reference (not label-aware)",
         "M2[ks,label,k=50]": "KS on confidence instead of MMD", "M2[mmd,label,k=0]": "no spot-check (k = 0)", "M2[mmd,label,k=20]": "k = 20", "M2[mmd,label,k=100]": "k = 100",
-        "M2[mmd,label,k=50,J>=0.5]": "k = 50 + J rule (post-hoc)", "M2[mmd,label,k=100,J>=0.5]": "k = 100 + J rule (post-hoc)"}.get(m, m))
+        "M2[mmd,label,k=20,J>=0.5]": "k = 20 + J rule (post-hoc)", "M2[mmd,label,k=50,J>=0.5]": "k = 50 + J rule (post-hoc)", "M2[mmd,label,k=100,J>=0.5]": "k = 100 + J rule (post-hoc)"}.get(m, m))
     agg["inconclusive"] = agg["inconclusive"].astype(int)
     agg.columns = ["M2 variant", "False product alarms / 100", "CED (batches)", "Wrong-cause rate", "Attribution macro-F1", "Inconclusive spot-checks"]
     (out / "T_ablation_m2.tex").write_text(latex_table(agg, "Ablation of M2 (EWMA, averaged over all scenarios of the tier).", "tab:abl_m2"))

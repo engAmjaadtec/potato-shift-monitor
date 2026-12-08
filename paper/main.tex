@@ -9,6 +9,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage{microtype}
 \usepackage{booktabs}
+\usepackage{adjustbox}
 \usepackage{graphicx}
 \usepackage{amsmath,amssymb}
 \usepackage{xcolor}
@@ -66,7 +67,7 @@ We therefore ask one question that can fail: \emph{when a potato line's images c
 
 \section{Related Work}
 Machine vision for potatoes has moved steadily closer to the real line: from leaves to tubers, from the lab bench to the conveyor, and from single snapshots to change over time.
-We follow that journey through five strands and add a final stop no study has reached: from alerting to explaining (Table~\ref{tab:strands}; the full research matrix is in Appendix~A).
+We follow that journey through five strands and add a final stop no study has reached: from alerting to explaining (the research matrix is in Table~\ref{tab:matrix}, Appendix~A).
 
 \paragraph{From leaves to tubers to the line.}
 Early inspection used hand-crafted colour and texture features with conventional classifiers \citep{brosnan2004,razmjooy2012}; deep learning made its name on leaf images such as PlantVillage \citep{mohanty2016,hughes2015}.
@@ -100,6 +101,7 @@ No study has tested whether a lot-level quality monitor built on a vision classi
 \centering\small
 \caption{Closest monitoring approaches.}
 \label{tab:closest}
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
  & Monitors & Models & Corrects & Attributes \\
@@ -111,6 +113,7 @@ MODERN & Yes & No & No & No \\
 \textbf{M2 (ours)} & Yes & Yes & Yes (re-est.) & Yes \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \section{Data and Datasheet}
@@ -321,13 +324,18 @@ Future work should record real conveyor streams, use stratified spot-checks to r
 Claude (Anthropic) was used to plan the project, write and test parts of the code, and draft text from our proposal; every number was produced by the released code, and the authors checked each claim and reference.
 
 \bibliography{refs}
-\bibliographystyle{acl_natbib}
+% acl.sty already sets \bibliographystyle{acl_natbib}
 
 \appendix
 \section{Research matrix}
 \label{app:matrix}
+Table~\ref{tab:matrix} summarises the papers closest to this work.
+\begin{table*}[t]
+\centering
 \small
-\begin{tabular}{@{}p{2.1cm}p{2.6cm}p{2.6cm}p{2.5cm}p{2.6cm}@{}}
+\caption{Research matrix: data and method, result, limitation and relevance of each closest paper.}
+\label{tab:matrix}
+\begin{tabular}{@{}p{2.2cm}p{3.2cm}p{3.2cm}p{2.8cm}p{3.0cm}@{}}
 \toprule
 Paper & Data and method & Result & Limitation & Relevance here \\
 \midrule
@@ -347,7 +355,7 @@ Paper & Data and method & Result & Limitation & Relevance here \\
 \citet{podkopaev2022} & Sequential risk tracking & Alarms should target harmful shift & Needs labels & Explains why M2 over-alarms on harmless brightness \\
 \bottomrule
 \end{tabular}
-\normalsize
+\end{table*}
 
 \section{Corruption parameters}
 Brightness: $+0.1/+0.3/+0.5$ on the HSV value channel; contrast factor $0.6/0.4/0.2$; Gaussian blur $\sigma=1/3/6$ px; horizontal motion blur kernel $7/15/25$ px; JPEG quality $30/15/7$.

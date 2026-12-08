@@ -1,0 +1,32 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Main monitoring result.}
+\label{tab:T3_main_ewma}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccc}
+\toprule
+Scenario & M0 naive & M1 corrected & M2 shift-aware & M2 + $J$ rule$^\dagger$ & Oracle \\
+\midrule
+No drift & 1.18 & 1.18 & 0.94 & 0.55 & 0.53 \\
+Product step5 & 4.1 & 4.1 & 8.0 & 7.7 & 5.3 \\
+Product step10 & 1.3 & 1.3 & 2.2 & 2.2 & 1.7 \\
+Product step20 & 0.3 & 0.3 & 0.6 & 0.6 & 0.5 \\
+Product ramp10 & 13.7 & 13.7 & 19.2 & 20.1 & 16.8 \\
+Imaging: brightness-3 & 1.68 & 1.68 & 3.14 & 2.14 & 0.52 \\
+Imaging: gaussian blur-3 & 66.34 & 66.34 & 32.42 & 0.56 & 0.52 \\
+Imaging: natural background & 67.87 & 67.87 & 33.26 & 0.61 & 0.53 \\
+Imaging: natural device & 67.24 & 67.24 & 28.29 & 0.81 & 0.52 \\
+brightness-3, then product step10 & 1.4 / 1.00 & 1.4 / 1.00 & 3.0 / 0.15 & 2.7 / 0.16 & 1.8 / -- \\
+gaussian blur-3, then product step10 & 0.0 / 1.00 & 0.0 / 1.00 & 1.0 / 0.61 & 0.0 / 0.61 & 1.7 / -- \\
+natural background, then product step10 & 0.0 / 1.00 & 0.0 / 1.00 & 1.2 / 0.57 & 0.0 / 0.61 & 1.7 / -- \\
+natural device, then product step10 & 0.0 / 1.00 & 0.0 / 1.00 & 1.4 / 0.60 & 22.2 / 0.62 & 1.7 / -- \\
+brightness-3 + product step10 & 1.6 / 1.00 & 1.6 / 1.00 & 3.1 / 0.81 & 3.0 / 0.86 & 1.8 / -- \\
+gaussian blur-3 + product step10 & 0.0 / 1.00 & 0.0 / 1.00 & 0.0 / 0.24 & 0.0 / 1.00 & 1.8 / -- \\
+natural background + product step10 & 0.0 / 1.00 & 0.0 / 1.00 & 0.0 / 0.20 & 0.0 / 1.00 & 1.8 / -- \\
+natural device + product step10 & 0.0 / 1.00 & 0.0 / 1.00 & 0.0 / 0.22 & 1.6 / 1.00 & 1.8 / -- \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\\[2pt]\footnotesize EWMA charts, classifier MobileNetV2 fine-tuned, every monitor calibrated by simulation to ARL$_0$ = 200 batches; 500 streams per row. No drift and imaging rows: false product alarms per 100 batches. Product rows: conditional expected delay in batches of 50 tubers (missed-detection rate if above 0). Mixed rows: delay after the product change / wrong-cause rate of the first alarms. $^\dagger$Post-hoc rule (k = 100): a spot-check with TPR $-$ FPR $<$ 0.5 marks the camera unreliable and suspends product alarms.
+\end{table*}
