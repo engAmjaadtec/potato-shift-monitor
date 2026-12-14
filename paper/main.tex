@@ -17,7 +17,7 @@
 
 \title{When the Camera Drifts, Not the Potatoes:\\Shift-Aware Quality-Drift Monitoring for Vision-Based Tuber Inspection}
 
-\author{Sarah Alzahrani \\ G26104904 \\ Effat University \And Amjad Afnan \\ G26101815 \\ Effat University}
+\author{Sarah Alzahrani \\ G26104904 \\ Effat University \And Amjaad Afana \\ G26101815 \\ Effat University}
 
 \begin{document}
 \maketitle
@@ -28,9 +28,9 @@ We ask whether a lot-level monitor built on a vision classifier can tell a real 
 Layer~1 compares per-tuber classifiers on PotatoCare (3,859 de-duplicated images): classical models on colour, texture and shape features, a CNN trained from scratch and a fine-tuned MobileNetV2 (test macro-F1 0.913 $\pm$ 0.021).
 Layer~2 compares a naive chart on predicted defects (M0), a misclassification-corrected chart (M1) and a shift-aware monitor (M2: label-aware embedding test, labelled spot-check, cause attribution), all calibrated to the same in-control average run length (ARL$_0$ = 200 batches) on factorial drift streams re-sampled from real images, including a real background and phone change.
 Under blur or the real background and phone shifts, M0 and M1 raised 66--68 false product alarms per 100 batches against 0.5 for an oracle, and the harm depended on the classifier: blur raised MobileNetV2's false-positive rate from 0.01 to 0.87 but left the CNN's at 0.01.
-The pre-registered M2 halved these false alarms (28--33) at a cost of about one batch of delay on a real +10-point defect rise, but it could not name the cause when the classifier's TPR$-$FPR collapsed.
+The pre-registered M2 halved these false alarms (28--33) at a cost of extra delay on real defect rises (about one batch for a +10-point step, four to six for a +5-point step or a slow ramp), but it could not name the cause when the classifier's TPR$-$FPR collapsed.
 A post-hoc rule that declares the camera unreliable when a 100-tuber spot-check shows TPR$-$FPR $<$ 0.5 brought false alarms to oracle level (0.56--0.81) and imaging attribution F1 to 0.84--0.88, at the price of not monitoring product quality until the camera is fixed.
-Code, splits and results are released.
+Code, splits and results: \texttt{github.com/engAmjaadtec/potato-shift-monitor}.
 \end{abstract}
 
 \section{Introduction}
@@ -121,7 +121,7 @@ MODERN & Yes & No & No & No \\
 \paragraph{PotatoCare v2.}
 The main source is PotatoCare v2 \citep{islam2025} (Mendeley Data, CC BY 4.0).
 The public archive contains \textbf{3,905} RGB tuber images in ten folders (Table~\ref{tab:datasheet}).
-\footnote{Our proposal quoted 10,117 images; the downloadable v2 archive holds 3,905, and all numbers in this paper use it.}
+\footnote{The Mendeley page of v2 states 10,117 images, which our proposal quoted; the archive we downloaded holds 3,905 (the larger count appears to include augmented copies), and all numbers in this paper use the 3,905.}
 Because five folders hold fewer than 110 images, we use six classes: Healthy, Dry Rot, Soft Rot, Blackspot Bruising, Common Scab and an aggregated Other Defect (Black Scurf, Blackleg, Brown Rot, Pink Rot, Miscellaneous).
 The monitor works at the binary level (healthy vs.\ any defect).
 
@@ -206,10 +206,10 @@ Without this step the comparison would be invalid.
 \subsection{Metrics and statistical tests}
 Classification: macro-F1, defect recall, ECE and CPU latency per tuber.
 Prevalence: MAE of the batch defect-rate estimate.
-Monitoring: false product alarms per 100 batches while no product drift is active; conditional expected delay (CED) after a real product change, in batches and tubers, with bootstrap 95\% CIs; missed-detection rate within 100 batches.
+Monitoring: false product alarms per 100 batches while no product drift is active; conditional expected delay (CED) after a real product change, in batches of 50 tubers; missed-detection rate within 100 batches.
 Attribution: confusion matrix and macro-F1 over \{product, imaging, both\} for the first alarm after each change.
 Classifier comparisons on the stream pool use McNemar's exact test \citep{dietterich1998}.
-Delays are reported with bootstrap 95\% CIs over streams; because every monitor sees the same streams, differences are paired by construction.
+Bootstrap 95\% CIs of the delays over streams are in the released result files; because every monitor sees the same streams, differences are paired by construction.
 
 \section{Results}
 \subsection{Layer 1: recognition and its cost}
@@ -218,7 +218,7 @@ The fine-tuned MobileNetV2 reached a macro-F1 of 0.913 $\pm$ 0.021 over three se
 Frozen MobileNetV2 embeddings with an SVM came second (CV 0.875 $\pm$ 0.038, test 0.887).
 The best classical model, chosen by cross-validation, was an RBF SVM on colour and texture features (CV 0.759 $\pm$ 0.037, test 0.724); MobileNetV2 was right on 55 pool images that the SVM got wrong and wrong on 11 that the SVM got right (McNemar $p < 0.001$).
 The CNN trained from scratch was weak and unstable (0.596 $\pm$ 0.100), which shows that transfer learning, not depth, carries the result on 2,314 training images.
-On a CPU, MobileNetV2 needed 31.9 ms per tuber, about the same as the SVM including feature extraction (32.5 ms), and the random forest was the slowest (112 ms; Table~\ref{tab:cost}).
+On a CPU, MobileNetV2 needed 31.9 ms per tuber, about the same as the SVM including feature extraction (32.5 ms), and the random forest was the slowest (112 ms; Table~\ref{tab:cost}). The embedding+SVM model was not timed separately, and the 12 ms gap between the two MobileNetV2 variants, which share one architecture, shows the timing noise of the shared Colab CPU.
 
 \paragraph{Ablations.}
 Adding HOG and mask-shape features \emph{lowered} every classical model: the SVM fell from 0.759 (colour+texture) to 0.668 (all groups) and the random forest from 0.741 to 0.639 (Table~\ref{tab:layer1}).
@@ -226,7 +226,7 @@ Augmentation did not help MobileNetV2: without it the test macro-F1 was 0.925 $\
 
 \paragraph{Clean accuracy does not predict robustness.}
 Corruptions changed the binary error rates in ways that differed by model (Figure~\ref{fig:f2}).
-Gaussian blur at severity~3 raised MobileNetV2's false-positive rate from 0.01 to 0.87, but the CNN's stayed at 0.01; brightness raised the SVM's to 0.44 and cut its TPR to 0.40 while MobileNetV2 stayed at 0.02.
+For the seed whose predictions feed the streams (Table~\ref{tab:layer1} gives seed means), Gaussian blur at severity~3 raised MobileNetV2's false-positive rate from 0.01 to 0.87, but the CNN's stayed at 0.01; brightness raised the SVM's to 0.44 and cut its TPR to 0.40 while MobileNetV2 stayed at 0.02.
 The real shifts hurt every model: on the concrete-background cluster the FPR was 0.79 (MobileNetV2), 0.83 (SVM) and 0.92 (CNN), and on the second phone 0.59, 0.95 and 0.69.
 
 \input{tables/T1_layer1}
@@ -262,6 +262,7 @@ With fixed error rates, M1's statistic is a linear rescaling of M0's, so its del
 Where the classifier makes errors, the correction did reduce the estimation bias: for the SVM, the post-change error fell from 4.7 to 2.7 percentage points under a product step (Table~\ref{tab:t2}).
 For MobileNetV2, whose clean error rates are near 1 and 0, there was little to correct (0.7 points for both).
 Under imaging drift the stale rates made M1 as wrong as M0 (77.6 points under blur for MobileNetV2), while M2's spot-check re-estimation cut the error to 26.5 points.
+M2 was not always better: its spot-check rates are noisier than calibration rates, so its error was slightly higher in control (1.1 vs.\ 0.8 points for MobileNetV2) and clearly higher for the SVM under brightness plus a product step (35.2 vs.\ 21.3).
 H2 is supported.
 
 \input{tables/T2_prevalence_mae}
@@ -275,8 +276,9 @@ H3 is therefore only partly supported: false alarms fell, but attribution did no
 
 The post-hoc camera-health rule ($k$ = 100) addressed exactly this case.
 Under blur, the background and the phone change, false product alarms fell to 0.56--0.81 per 100 batches (oracle 0.52) and imaging attribution F1 rose to 0.84--0.88.
-Its cost is explicit: while the camera is declared unreliable the monitor does not watch product quality, so a product drift that follows a harmful imaging change was missed in 96--100\% of streams, and a simultaneous one was reported as imaging only.
+Its cost is explicit: while the camera is declared unreliable the monitor does not watch product quality, so a product drift that follows blur or the background change was missed in almost every stream, one that follows the phone change was found only after about 22 batches, and a simultaneous one was reported as imaging only.
 We read this as the operationally correct answer, since no correction can recover a defect rate from a classifier with $J \approx 0.1$: the operator must fix the camera first.
+Figure~\ref{fig:f3} shows one stream in which brightness changes first and the product drifts later.
 
 \input{tables/T4_attribution}
 
@@ -296,7 +298,7 @@ Replacing the embedding MMD with a KS test on confidence gave similar false-alar
 
 \paragraph{Classifier errors.}
 The most frequent confusion for MobileNetV2 and the SVM was Soft Rot predicted as Dry Rot, and the CNN confused Dry Rot with Soft Rot 43 times.
-Common Scab, with only 8 test images, was the weakest class for every model (F1 0.67 for MobileNetV2, 0.00 for the SVM).
+Common Scab, with only 8 test images, was the weakest class for every model (F1 0.67 for MobileNetV2, 0.00 for the SVM), so per-class values for it are not reliable.
 Healthy tubers were recognised almost perfectly on clean images (F1 0.996), which is why the binary monitor works well in control and why the healthy class is exactly what breaks under shift: blurred or differently photographed healthy tubers are called defective.
 
 \paragraph{Monitor errors.}
@@ -307,10 +309,10 @@ M2's wrong causes concentrated in two places: slow ramps, where the first alarm 
 \section{Limitations}
 Streams are re-sampled from public images rather than recorded on a conveyor, and product drift is modelled as pure label shift; a new disease that changes how defects look would violate this assumption.
 PotatoCare is small (3,859 images), some classes are tiny (47 Common Scab images), and the monitor therefore works at the binary level.
-The multi-view background labels come from clustering image borders (5,481 vs.\ 3,625 images although every tuber was photographed on both backgrounds), and the phone is confounded with the collection period, so the two natural shifts are approximate.
+The multi-view background labels come from clustering image borders (5,481 vs.\ 3,625 images although every tuber was photographed on both backgrounds), and the phone is confounded with the collection period, so the two natural shifts are approximate. Both also change the data source: in-control images come from PotatoCare and shifted images from the multi-view set (other varieties, country and daylight conditions), so they measure a change of camera set-up and source rather than one isolated factor.
 M0 and M1 exceeded their target in-control false-alarm rate on the stream pool (1.18 vs.\ 0.5 per 100 batches) because the calibration split slightly underestimated the pool's FPR.
 Shewhart limits on binomial counts are discrete, so their achieved ARL$_0$ ranged from 105 to 1,039; we therefore report EWMA charts in the main text and Shewhart results in the supplementary appendix.
-The camera-health rule was designed after seeing the results and needs confirmation on new data.
+The camera-health rule was designed after seeing the results and needs confirmation on new data, for example on the corruptions not used to design it (motion blur, contrast, JPEG).
 Deep models use three seeds (two without augmentation) because of the free GPU quota, and the full corruption grid (Tier~C) was not run.
 
 \section{Conclusion}

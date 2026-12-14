@@ -35,7 +35,7 @@ def main():
     ap.add_argument("--config", default=None)
     ap.add_argument("--repo", default="#")
     ap.add_argument("--paper", default="paper.pdf")
-    ap.add_argument("--slides", default="slides.pdf")
+    ap.add_argument("--slides", default="")
     ap.add_argument("--video", default="")
     args = ap.parse_args()
     cfg = load_config(args.config)
@@ -50,13 +50,15 @@ def main():
         k = next((k for k in imgs if k.startswith(prefix)), None)
         return f'<figure><img src="{imgs[k]}" alt="{html.escape(cap)}"><figcaption>{html.escape(cap)}</figcaption></figure>' if k else ""
 
-    links = [f'<a href="{args.paper}">Paper (PDF)</a>', f'<a href="{args.repo}">Code (GitHub)</a>', f'<a href="{args.slides}">Slides</a>']
+    links = [f'<a href="{args.paper}">Paper (PDF)</a>', f'<a href="{args.repo}">Code (GitHub)</a>']
+    if args.slides:
+        links.append(f'<a href="{args.slides}">Slides</a>')
     if args.video:
         links.append(f'<a href="{args.video}">Video demo</a>')
     page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>When the Camera Drifts, Not the Potatoes</title><style>{CSS}</style></head><body>
 <h1>When the Camera Drifts, Not the Potatoes</h1>
-<p class="sub">Shift-aware quality-drift monitoring for vision-based tuber inspection · Sarah Alzahrani &amp; Amjad Afnan · MEAI 502, Effat University</p>
+<p class="sub">Shift-aware quality-drift monitoring for vision-based tuber inspection · Sarah Alzahrani &amp; Amjaad Afana · MEAI 502, Effat University</p>
 <div class="links">{''.join(links)}</div>
 <h2>Problem</h2>
 <p>A defect-rate chart on a potato line watches a classifier, not the potatoes. When lighting, blur, background or the camera change,
@@ -69,7 +71,7 @@ and M2 adds a label-aware embedding drift test, a small labelled spot-check and 
 All monitors are calibrated to the same in-control average run length (ARL<sub>0</sub> = 200 batches) and evaluated on drift streams
 re-sampled from real PotatoCare and multi-view tuber images.</p>
 <h2>Key results</h2>
-<div class="box">See the paper for the full tables with confidence intervals.</div>
+<div class="box">Numbers below are from the paper. False alarms per 100 batches; delays in batches of 50 tubers; † post-hoc rule.</div>
 <h3>Monitoring (EWMA, MobileNetV2)</h3>{table_html(res / 'tables' / 'T3_main_ewma.csv')}
 {img('F3_', 'One stream: imaging drift, then product drift, seen by the three monitors.')}
 {img('F4_', 'Delay vs false alarms as each monitor limit moves.')}
