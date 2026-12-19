@@ -121,6 +121,7 @@ fa, fa_err = series("false_alarms_per100", "harmful_mean")             # harmful
 miss_tog, tog_err = series("missed_pct_harmful", "together")           # rise starts with the image change
 miss_first, first_err = series("missed_pct_harmful", "image_first")    # image changes 50 batches before the rise
 delay, delay_err = series("delay_batches", "step10")                   # +10 pp step, healthy camera
+pct = lambda v: "0" if v == 0 else "<0.1" if v < 0.1 else f"{v:.1f}" if v < 1 else f"{v:.0f}"
 EB = {"ecolor": "#2B261F", "elinewidth": 0.7, "capsize": 1.5}
 fig, ax = plt.subplots(1, 3, figsize=(7.1, 2.25), gridspec_kw={"width_ratios": [1.05, 1.15, 0.9]})
 y = np.arange(len(mons))[::-1]
@@ -136,8 +137,8 @@ w = 0.34
 ax[1].barh(y + w / 2, miss_tog, height=w, color=cols, xerr=tog_err, error_kw=EB, label="rise starts with the image change")
 ax[1].barh(y - w / 2, miss_first, height=w, color=cols, alpha=0.55, hatch="////", edgecolor="white", lw=0, xerr=first_err, error_kw=EB, label="image changes first")
 for yi, a_, b_ in zip(y, miss_tog, miss_first):
-    ax[1].text(a_ + 7, yi + w / 2, f"{a_:.0f}", va="center", fontsize=6.5)
-    ax[1].text(b_ + 7, yi - w / 2, f"{b_:.0f}", va="center", fontsize=6.5)
+    ax[1].text(a_ + 7, yi + w / 2, pct(a_), va="center", fontsize=6.5)
+    ax[1].text(b_ + 7, yi - w / 2, pct(b_), va="center", fontsize=6.5)
 ax[1].set_xlim(0, 115)
 ax[1].set_title("(b) Defect rises missed (%)\nsolid: together; hatched: image first", loc="left", fontsize=8)
 ax[1].set_yticks(y, [""] * len(y))

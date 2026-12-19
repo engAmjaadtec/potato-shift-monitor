@@ -223,11 +223,12 @@ S["drift"] = f'''<section id="drift" class="dark drift">
 <p class="body rise" style="--i:2;width:1050px">No potato changed, yet healthy tubers now look defective. Under blur or a new background or phone, the chart raised <b style="color:#E0952F">66–68 false alarms per 100 batches</b>: about two in every three.</p>
 {belt(128, 720, 1050)}
 {camera(430, 450, fog=True)}
-<div class="card" style="position:absolute;left:1260px;top:390px;width:532px;height:480px;padding:32px">
+<div class="card" style="position:absolute;left:1260px;top:370px;width:532px;padding:32px">
 <p class="tag">Defect rate per batch</p>
 <div style="position:relative;width:468px;height:300px;margin-top:20px">{''.join(cols)}
 <div style="position:absolute;left:186px;top:0px;width:3px;height:300px;background:#C3D0C6"></div></div>
 <p class="alarm" style="align-self:flex-start;margin-top:20px">ALARM: camera, not potatoes</p>
+<p class="small" style="margin-top:12px">Illustration, not measured data</p>
 </div>
 <aside>Same line, same potatoes. Only the camera changed: blur, a new background, or a second phone. The classifier now calls many healthy tubers defective, so the batch defect rate jumps and the chart alarms in two of every three batches. The bars on the right are an illustration; the 66–68 figure is our measured result with MobileNetV2.</aside>
 </section>'''
@@ -242,10 +243,10 @@ S["cost"] = '''<section id="cost">
 </div>
 <div class="row rise" style="--i:5;align-items:stretch">
 <div class="card" style="background:#17211B;padding:32px"><p class="num" style="color:#E0952F">2 in 3</p><p class="lbl" style="color:#C3D0C6">batches flagged when the camera blurs</p></div>
-<div class="card" style="background:#17211B;padding:32px"><p class="num" style="color:#6FB7D6">1 in 200</p><p class="lbl" style="color:#C3D0C6">batches flagged with a healthy camera</p></div>
+<div class="card" style="background:#17211B;padding:32px"><p class="num" style="color:#6FB7D6">1 in 85</p><p class="lbl" style="color:#C3D0C6">batches flagged with a healthy camera (measured)</p></div>
 </div>
 <p class="source fadein" style="--i:7">We count alarms, not money: the cost of one alarm depends on the plant.</p>
-<aside>Why false alarms matter for cost: each one stops a lot that was fine. If they become routine, people stop trusting the system, which is how real rot gets through. All monitors were set to one false alarm per 200 healthy batches.</aside>
+<aside>Why false alarms matter for cost: each one stops a lot that was fine. If they become routine, people stop trusting the system, which is how real rot gets through. All monitors were set to one false alarm per 200 healthy batches; with real images the classifier chart measured 1.18 per 100, about 1 in 85.</aside>
 </section>'''
 
 S["question"] = '''<section id="question" class="accent">
@@ -309,7 +310,7 @@ S["missed"] = '''<section id="missed" class="dark">
 <div class="row" style="align-items:stretch;margin-top:16px">
 <div class="card rise" style="--i:2"><p class="big">77%</p><p class="lbl">of real defect rises missed by the camera rule when they start together with the image change (72–81%).</p></div>
 <div class="card rise" style="--i:3"><p class="big">99%</p><p class="lbl">missed when the image changed first and the defects came later (95–100%).</p></div>
-<div class="card rise" style="--i:4"><p class="big" style="color:#6FB7D6">≈0%</p><p class="lbl">missed by M2 and by the hand-check chart (0.1% at most).</p></div>
+<div class="card rise" style="--i:4"><p class="big" style="color:#6FB7D6">≈0%</p><p class="lbl">missed by the hand-check chart (0.1% at most). M2 also misses none, but only because it alarms in about 1 of 3 batches.</p></div>
 </div>
 <aside>The camera rule removes false alarms by switching off product monitoring: after a harmful image change it was paused in about 99% of the remaining batches. So when real defects rise at the same time, nobody is told. For a factory, this is the expensive mistake: rotten lots go into storage.</aside>
 </section>'''
@@ -349,7 +350,7 @@ S["recipe"] = f'''<section id="recipe" class="dark">
 <div style="position:absolute;left:1260px;top:470px;width:532px;display:flex;flex-direction:column;gap:28px">
 <div class="rise" style="--i:4;display:flex;flex-direction:row;gap:20px"><x-icon name="Check" style="color:#6FB7D6;width:44px;height:44px"></x-icon><p class="body" style="width:460px">No camera false alarms: about 0.5 per 100 batches</p></div>
 <div class="rise" style="--i:5;display:flex;flex-direction:row;gap:20px"><x-icon name="Check" style="color:#6FB7D6;width:44px;height:44px"></x-icon><p class="body" style="width:460px">Real defect rises still caught</p></div>
-<div class="rise" style="--i:6;display:flex;flex-direction:row;gap:20px"><x-icon name="Clock" style="color:#E0952F;width:44px;height:44px"></x-icon><p class="body" style="width:460px">Cost: hand labels, and about 3 times slower to confirm a rise</p></div>
+<div class="rise" style="--i:6;display:flex;flex-direction:row;gap:20px"><x-icon name="Clock" style="color:#E0952F;width:44px;height:44px"></x-icon><p class="body" style="width:460px">Cost: hand labels, and 2–3 times slower to confirm a rise</p></div>
 </div>
 <aside>Our recommendation: do not switch the camera chart off and do not trust it alone. Run it for speed, and keep a small hand-checked sample per batch as the safety net. That avoids stopping the line for camera faults, which saves good potatoes, and it still catches real rot.</aside>
 </section>'''

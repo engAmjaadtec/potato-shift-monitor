@@ -22,6 +22,9 @@
   \newenvironment{changed}{}{}
 \fi
 
+% a result with its 95% confidence interval underneath
+\newcommand{\ci}[3]{\begin{tabular}[t]{@{}c@{}}#1\\[-2pt]{\scriptsize\color{blue}[#2, #3]}\end{tabular}}
+
 \begin{document}
 
 \title{When the Camera Drifts, Not the Potatoes:\\Shift-Aware Quality-Drift Monitoring for Vision-Based Tuber Inspection}
@@ -63,9 +66,8 @@ When the lights dim, a lens gathers dust, the background changes or a camera is 
 The predicted defect rate moves with them, and the chart raises an alarm although no potato changed.
 
 \paragraph*{Who benefits}
-Line operators get alarms they can trust and a hint whether to check the potatoes or the camera.
-Quality managers get a truthful defect-rate estimate.
-Processors and cold stores, such as Saudi producers working toward Vision 2030 food-security goals, can re-sort lots instead of discarding them, and suppliers are not blamed for camera faults.
+\chg{If the monitor tells the two causes apart, line operators could get alarms they can trust and a hint whether to check the potatoes or the camera, and quality managers a truthful defect-rate estimate.
+Processors and cold stores, such as Saudi producers working toward Vision 2030 food-security goals, could then re-sort lots instead of discarding them, and suppliers would not be blamed for camera faults; we did not measure these savings.}
 
 \paragraph*{Question}
 When a potato line's images change but the potatoes do not, does a defect-rate monitor built on a vision classifier still tell the truth, and can a shift-aware monitor report which kind of change occurred?
@@ -80,7 +82,7 @@ When a potato line's images change but the potatoes do not, does a defect-rate m
 \paragraph*{Main lesson}
 A change in the images can give false alarms about the potatoes.
 We can reduce these alarms, but then we can miss real defects: switching off product monitoring when the camera looks unreliable removed the false alarms and also missed most defect rises that came with the image change.
-A small hand-labelled sample per batch avoided both errors but was about three times slower.
+A small hand-labelled sample per batch avoided both errors but was \chg{two to three times} slower.
 A vision-based lot monitor therefore needs a labelled safety net, not only a better drift test.
 \end{changed}
 
@@ -214,6 +216,7 @@ For cause attribution, the true cause of each event depends only on the scenario
 A \emph{both} alarm without imaging drift counts as a false imaging alarm.
 These two corrections to our P4 scoring lowered the attribution scores reported below.
 We also report how many tubers each monitor needs labelled per 100 batches.
+Every monitoring result has a 95\% confidence interval: false alarms by resampling whole streams, delays by bootstrapping the detected rises, and missed rises with a Wilson interval; the intervals cover the simulation noise of one trained model, not the variation between training seeds.
 \end{changed}
 
 \section{Results}
@@ -267,22 +270,22 @@ Both cross-dataset shifts hurt every model. For the stream seed, the FPR on the 
 \subsection{False alarms}
 \begin{table*}[t]
 \centering\footnotesize
-\caption{Monitoring with MobileNetV2 (EWMA, ARL$_0$ = 200, 500 streams per row).}
+\caption{Monitoring with MobileNetV2 (EWMA, ARL$_0$ = 200, 500 streams per row). \chg{Below each value: 95\% confidence interval.}}
 \label{tab:main}
 \begin{tabular}{@{}llccccc@{}}
 \toprule
 & Scenario & M0 = M1 & M2 (planned) & M2 + rule$^\dagger$ & \chg{Labels only, $m=10$} & Oracle (not usable) \\
 \midrule
-False product alarms & No drift & 1.18 & 0.94 & 0.55 & \chg{0.48} & 0.53 \\
-per 100 batches & Brightness-3 & 1.68 & 3.14 & 2.14 & \chg{0.47} & 0.52 \\
-& Gaussian blur-3 & 66.34 & 32.42 & 0.56 & \chg{0.49} & 0.52 \\
-& Cross-dataset: background & 67.87 & 33.26 & 0.61 & \chg{0.50} & 0.53 \\
-& Cross-dataset: phone & 67.24 & 28.29 & 0.81 & \chg{0.46} & 0.52 \\
+False product alarms & No drift & \ci{1.18}{1.13}{1.23} & \ci{0.94}{0.87}{1.01} & \ci{0.55}{0.51}{0.59} & \ci{0.48}{0.45}{0.52} & \ci{0.53}{0.49}{0.57} \\
+per 100 batches & Brightness-3 & \ci{1.68}{1.62}{1.74} & \ci{3.14}{2.94}{3.34} & \ci{2.14}{2.02}{2.27} & \ci{0.47}{0.44}{0.51} & \ci{0.52}{0.49}{0.56} \\
+ & Gaussian blur-3 & \ci{66.34}{65.46}{67.23} & \ci{32.42}{31.53}{33.37} & \ci{0.56}{0.39}{0.87} & \ci{0.49}{0.46}{0.52} & \ci{0.52}{0.49}{0.56} \\
+ & Cross-dataset: background & \ci{67.86}{66.97}{68.66} & \ci{33.26}{31.93}{34.61} & \ci{0.61}{0.35}{0.98} & \ci{0.50}{0.46}{0.54} & \ci{0.53}{0.49}{0.56} \\
+ & Cross-dataset: phone & \ci{67.24}{66.43}{68.07} & \ci{28.29}{27.01}{29.63} & \ci{0.81}{0.62}{1.07} & \ci{0.46}{0.43}{0.49} & \ci{0.52}{0.48}{0.55} \\
 \midrule
-Delay (batches), & $+5$ points & 4.1 & 8.0 & 7.7 & \chg{18.3} & 5.3 \\
-healthy camera & $+10$ points & 1.3 & 2.2 & 2.2 & \chg{6.4} & 1.7 \\
-& $+20$ points & 0.3 & 0.6 & 0.6 & \chg{2.2} & 0.5 \\
-& ramp to $+10$ & 13.7 & 19.2 & 20.1 & \chg{26.0} & 16.8 \\
+Delay (batches), & $+5$ points & \ci{4.1}{3.8}{4.4} & \ci{8.0}{7.3}{8.6} & \ci{7.7}{7.2}{8.4} & \ci{18.3}{17.0}{19.8} & \ci{5.3}{5.0}{5.7} \\
+healthy camera & $+10$ points & \ci{1.3}{1.2}{1.4} & \ci{2.2}{2.1}{2.4} & \ci{2.2}{2.1}{2.4} & \ci{6.4}{5.9}{6.8} & \ci{1.7}{1.6}{1.8} \\
+ & $+20$ points & \ci{0.3}{0.3}{0.4} & \ci{0.6}{0.6}{0.7} & \ci{0.6}{0.6}{0.7} & \ci{2.2}{2.1}{2.4} & \ci{0.5}{0.4}{0.5} \\
+ & ramp to $+10$ & \ci{13.7}{13.1}{14.2} & \ci{19.2}{18.5}{19.9} & \ci{20.1}{19.4}{20.8} & \ci{26.0}{25.0}{27.0} & \ci{16.8}{16.2}{17.4} \\
 \bottomrule
 \end{tabular}\\[2pt]
 \footnotesize $^\dagger$Exploratory rule ($k=100$): product alarms are paused when a spot-check shows TPR $-$ FPR $<$ 0.5. M0, M1, M2 and the oracle missed no rise with a healthy camera.
@@ -351,7 +354,7 @@ Change & M0 & M2 & M2 + rule & Oracle & Paused \\
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/F_main_tradeoff.pdf}
-\caption{\chg{The main trade-off (MobileNetV2, EWMA). (a) False product alarms under a harmful image change (mean of blur and the two cross-dataset shifts; log scale). (b) Defect rises missed when the rise starts with the image change (solid) or 50 batches after it (hatched). (c) Delay on a +10-point rise with a healthy camera. M0 misses nothing only because it alarms in most batches. The oracle needs the true defect rate, which a factory cannot observe.}}
+\caption{\chg{The main trade-off (MobileNetV2, EWMA). (a) False product alarms under a harmful image change (mean of blur and the two cross-dataset shifts; log scale). (b) Defect rises missed when the rise starts with the image change (solid) or 50 batches after it (hatched). (c) Delay on a +10-point rise with a healthy camera. Error bars: 95\% confidence intervals. M0 misses nothing only because it alarms in most batches. The oracle needs the true defect rate, which a factory cannot observe.}}
 \label{fig:main}
 \end{figure*}
 
@@ -372,7 +375,7 @@ Fig.~\ref{fig:streams} shows one stream where M2 fails (brightness) and one wher
 
 \section{Discussion and Limitations}
 \begin{changed}
-No drift test on unlabelled images solved the problem: when the classifier stops working, its own outputs cannot say how many potatoes are defective.
+\chg{Neither drift test we tried on unlabelled images (an MMD test on embeddings and a KS test on confidence) solved the problem:} when the classifier stops working, its own outputs cannot say how many potatoes are defective.
 A few labelled tubers can, but slowly; a practical design is to keep the fast classifier chart and add a small labelled sample per batch as a safety net, instead of switching product monitoring off.
 \end{changed}
 Our streams are re-sampled from public images rather than recorded on a conveyor, and product drift is modelled as pure label shift.

@@ -188,11 +188,12 @@ table.t { font-size: 34px; color: var(--ink); width: 1664px; }
 <circle cx="174" cy="76" r="8" fill="#E0952F"/>
 <circle cx="110" cy="122" r="44" fill="#E8EDEA" opacity="0.75"><animate attributeName="opacity" from="0" to="0.75" dur="900ms" begin="900ms"/></circle>
 </svg>
-<div class="card" style="position:absolute;left:1260px;top:390px;width:532px;height:480px;padding:32px">
+<div class="card" style="position:absolute;left:1260px;top:370px;width:532px;padding:32px">
 <p class="tag">Defect rate per batch</p>
 <div style="position:relative;width:468px;height:300px;margin-top:20px"><div class="col" style="--i:0;left:20px;height:30px;background:#6FB7D6"></div><div class="col" style="--i:1;left:64px;height:36px;background:#6FB7D6"></div><div class="col" style="--i:2;left:108px;height:27px;background:#6FB7D6"></div><div class="col" style="--i:3;left:152px;height:33px;background:#6FB7D6"></div><div class="col" style="--i:4;left:196px;height:234px;background:#E0952F"></div><div class="col" style="--i:5;left:240px;height:246px;background:#E0952F"></div><div class="col" style="--i:6;left:284px;height:228px;background:#E0952F"></div><div class="col" style="--i:7;left:328px;height:252px;background:#E0952F"></div><div class="col" style="--i:8;left:372px;height:240px;background:#E0952F"></div><div class="col" style="--i:9;left:416px;height:237px;background:#E0952F"></div>
 <div style="position:absolute;left:186px;top:0px;width:3px;height:300px;background:#C3D0C6"></div></div>
 <p class="alarm" style="align-self:flex-start;margin-top:20px">ALARM: camera, not potatoes</p>
+<p class="small" style="margin-top:12px">Illustration, not measured data</p>
 </div>
 
 </section>
@@ -207,7 +208,7 @@ table.t { font-size: 34px; color: var(--ink); width: 1664px; }
 </div>
 <div class="row rise" style="--i:5;align-items:stretch">
 <div class="card" style="background:#17211B;padding:32px"><p class="num" style="color:#E0952F">2 in 3</p><p class="lbl" style="color:#C3D0C6">batches flagged when the camera blurs</p></div>
-<div class="card" style="background:#17211B;padding:32px"><p class="num" style="color:#6FB7D6">1 in 200</p><p class="lbl" style="color:#C3D0C6">batches flagged with a healthy camera</p></div>
+<div class="card" style="background:#17211B;padding:32px"><p class="num" style="color:#6FB7D6">1 in 85</p><p class="lbl" style="color:#C3D0C6">batches flagged with a healthy camera (measured)</p></div>
 </div>
 <p class="source fadein" style="--i:7">We count alarms, not money: the cost of one alarm depends on the plant.</p>
 
@@ -261,7 +262,7 @@ table.t { font-size: 34px; color: var(--ink); width: 1664px; }
 <div class="row" style="align-items:stretch;margin-top:16px">
 <div class="card rise" style="--i:2"><p class="big">77%</p><p class="lbl">of real defect rises missed by the camera rule when they start together with the image change (72–81%).</p></div>
 <div class="card rise" style="--i:3"><p class="big">99%</p><p class="lbl">missed when the image changed first and the defects came later (95–100%).</p></div>
-<div class="card rise" style="--i:4"><p class="big" style="color:#6FB7D6">≈0%</p><p class="lbl">missed by M2 and by the hand-check chart (0.1% at most).</p></div>
+<div class="card rise" style="--i:4"><p class="big" style="color:#6FB7D6">≈0%</p><p class="lbl">missed by the hand-check chart (0.1% at most). M2 also misses none, but only because it alarms in about 1 of 3 batches.</p></div>
 </div>
 
 </section>
@@ -311,7 +312,7 @@ table.t { font-size: 34px; color: var(--ink); width: 1664px; }
 <div style="position:absolute;left:1260px;top:470px;width:532px;display:flex;flex-direction:column;gap:28px">
 <div class="rise" style="--i:4;display:flex;flex-direction:row;gap:20px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#6FB7D6;width:44px;height:44px;flex:none"><path d="M4 12.5 9.5 18 20 6"/></svg><p class="body" style="width:460px">No camera false alarms: about 0.5 per 100 batches</p></div>
 <div class="rise" style="--i:5;display:flex;flex-direction:row;gap:20px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#6FB7D6;width:44px;height:44px;flex:none"><path d="M4 12.5 9.5 18 20 6"/></svg><p class="body" style="width:460px">Real defect rises still caught</p></div>
-<div class="rise" style="--i:6;display:flex;flex-direction:row;gap:20px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#E0952F;width:44px;height:44px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><p class="body" style="width:460px">Cost: hand labels, and about 3 times slower to confirm a rise</p></div>
+<div class="rise" style="--i:6;display:flex;flex-direction:row;gap:20px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#E0952F;width:44px;height:44px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><p class="body" style="width:460px">Cost: hand labels, and 2–3 times slower to confirm a rise</p></div>
 </div>
 
 </section>

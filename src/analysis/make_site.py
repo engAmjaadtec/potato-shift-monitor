@@ -72,7 +72,7 @@ the classifier's error rates move and the chart raises false alarms or hides rea
 quality drift (label shift) from a camera drift (covariate shift) and say which one occurred.</p>
 <div class="box"><b>Main lesson.</b> A change in the images can give false alarms about the potatoes. Pausing the monitor when the
 camera looks unreliable removes these alarms but misses most real defect rises. A small hand-labelled sample per batch avoids both
-errors but is about three times slower, so we recommend it as a safety net next to the classifier chart.</div>
+errors but is two to three times slower, so we recommend it as a safety net next to the classifier chart.</div>
 <h2>Method</h2>
 <p><b>Layer 1</b> classifies each tuber (classical models on colour/texture/shape features, a CNN from scratch, fine-tuned MobileNetV2).
 <b>Layer 2</b> monitors batches of 50 tubers: M0 charts the predicted defect rate, M1 corrects it for fixed error rates,

@@ -51,8 +51,12 @@ def mean_ci(vals, los, his):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--suffix", default="v3")
+    ap.add_argument("--from_summary", action="store_true", help="only rebuild T_main_ci.tex from the committed summary CSV")
     args = ap.parse_args()
     res = ROOT / "results"
+    if args.from_summary:
+        write_tex(pd.read_csv(res / "tables" / "monitoring_summary.csv"), res)
+        return
     g = load(res, args.suffix)
     rows = []
     for short, mon in MONITORS:
@@ -78,7 +82,11 @@ def main():
     out = pd.DataFrame(rows, columns=["monitor", "metric", "scenario", "value", "ci_low", "ci_high"]).round(3)
     (res / "tables").mkdir(exist_ok=True)
     out.to_csv(res / "tables" / "monitoring_summary.csv", index=False)
+    write_tex(out, res)
+    print(out.to_string())
 
+
+def write_tex(out: pd.DataFrame, res: Path):
     def cell(short, metric, scen, nd):
         r = out[(out.monitor == short) & (out.metric == metric) & (out.scenario == scen)].iloc[0]
         f = f"{{:.{nd}f}}"
@@ -93,7 +101,6 @@ def main():
         head = "Delay (batches)," if k == 0 else "healthy camera" if k == 1 else ""
         lines.append(f"{head} & {label} & " + " & ".join(cell(s, "delay_batches", p, 1) for s, _ in MONITORS) + r" \\")
     (res / "tables" / "T_main_ci.tex").write_text("\n".join(lines) + "\n")
-    print(out.to_string())
 
 
 if __name__ == "__main__":

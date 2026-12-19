@@ -10,7 +10,7 @@ misclassification-corrected chart (M1), a chart on a few hand-labelled tubers pe
 
 **Main lesson.** A change in the images can give false alarms about the potatoes. Pausing the monitor when the
 camera looks unreliable removes these alarms but misses most real defect rises. A small hand-labelled sample per
-batch avoids both errors but is about three times slower.
+batch avoids both errors but is two to three times slower.
 
 Slides: https://engamjaadtec.github.io/potato-shift-monitor/slides.html (arrow keys to move, F for full screen) · Video (87 s): https://engamjaadtec.github.io/potato-shift-monitor/The_False_Alarm_87s.mp4 · Paper: https://engamjaadtec.github.io/potato-shift-monitor/paper.pdf
 
@@ -24,7 +24,9 @@ Slides: https://engamjaadtec.github.io/potato-shift-monitor/slides.html (arrow k
 | Delay, +10-point rise (batches) | 1.3 | 2.2 | 2.2 | 6.4 | 1.7 |
 | Labelled tubers / 100 batches | 0 | 388 | 868 | 1,000 | – |
 
-All tables are in `results/tables/` (R1–R4 were added after the P4 review; the attribution metric was corrected,
+Every monitoring number has a 95% confidence interval in `results/tables/monitoring_summary.csv` (built by
+`python -m src.analysis.monitoring_summary` from the v3 runs, which repeat v2 with the same seeds and add the CIs);
+`src/analysis/figures_p5.py` reads all figure numbers from results files. All tables are in `results/tables/` (R1–R4 were added after the P4 review; the attribution metric was corrected,
 see `src/layer2/metrics.py` and `tests/test_metrics.py`). The paper sources are in `paper/` (`final_paper_p5.tex`).
 
 ## Run order (Google Colab, T4 GPU)
@@ -36,8 +38,8 @@ see `src/layer2/metrics.py` and `tests/test_metrics.py`). The paper sources are 
 | 3 Classical | `python -m src.layer1.classical` | `results/layer1_classical*.csv` |
 | 4 Deep | `python -m src.layer1.deep --model mobilenetv2` (and `cnn_scratch`, `mobilenetv2_noaug`, `mnv2_emb_svm`) | `results/layer1_deep.csv` |
 | 5 Cache | `python -m src.layer1.cache` | prediction + embedding cache, `results/layer1_shift.csv` |
-| 6 Grid | `python -m src.layer2.run_grid --tier A` (then B, C, D) | `results/grid_*_v2/*.csv` |
-| 7 Tables | `python -m src.analysis.make_tables` and `python -m src.analysis.revision_tables` | `results/tables/*.csv`, `*.tex` |
+| 6 Grid | `python -m src.layer2.run_grid --tier A` (then B, C, D); for the CIs: `--tier B --classifiers mobilenetv2 --suffix v3` with and without `--jmin_only` | `results/grid_*_v2/*.csv` |
+| 7 Tables | `python -m src.analysis.make_tables`, `python -m src.analysis.revision_tables`, `python -m src.analysis.monitoring_summary --suffix v3`, `python -m src.analysis.layer1_fpr` | `results/tables/*.csv`, `*.tex` |
 | 8 Figures and site | `python -m src.analysis.figures_p5` and `python -m src.analysis.make_site` | `results/figures/*.pdf`, `docs/` |
 
 `python -m pytest -q tests` checks the simulator, ARL0 calibration and the label-aware input test in under a minute.
