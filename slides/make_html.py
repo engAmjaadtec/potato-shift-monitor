@@ -12,7 +12,7 @@ HERE = Path(__file__).parent
 P = HERE / "project"
 FIG = Path("/home/claude/repo/results/figures")
 BLOBS = {
-    "/_blob/2ced9d881c65707b2675132c5948d242": FIG / "F1_architecture.png",
+    "/_blob/bcf308ff7ff5472b34dfec366e95aaed": FIG / "F1_architecture.png",
     "/_blob/0fb75da8354c88235e0d57055fad9a17": FIG / "F3_example_streams.png",
 }
 

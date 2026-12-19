@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent / "project"
 (ROOT / "slides").mkdir(parents=True, exist_ok=True)
 
-ARCH = "/_blob/2ced9d881c65707b2675132c5948d242"
+ARCH = "/_blob/bcf308ff7ff5472b34dfec366e95aaed"
 STREAMS = "/_blob/0fb75da8354c88235e0d57055fad9a17"
 
 ORDER = ["cover", "waste", "line", "drift", "cost", "question", "system", "monitors",
