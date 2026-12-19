@@ -12,7 +12,7 @@ misclassification-corrected chart (M1), a chart on a few hand-labelled tubers pe
 camera looks unreliable removes these alarms but misses most real defect rises. A small hand-labelled sample per
 batch avoids both errors but is about three times slower.
 
-Slides: https://engamjaadtec.github.io/potato-shift-monitor/slides.html (arrow keys to move, F for full screen) · Paper: https://engamjaadtec.github.io/potato-shift-monitor/paper.pdf
+Slides: https://engamjaadtec.github.io/potato-shift-monitor/slides.html (arrow keys to move, F for full screen) · Video (87 s): https://engamjaadtec.github.io/potato-shift-monitor/The_False_Alarm_87s.mp4 · Paper: https://engamjaadtec.github.io/potato-shift-monitor/paper.pdf
 
 ## Main results (EWMA, MobileNetV2, ARL0 = 200, 500 streams per row)
 

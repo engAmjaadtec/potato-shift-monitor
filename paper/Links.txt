@@ -2,6 +2,7 @@ Paper: When the Camera Drifts, Not the Potatoes: Shift-Aware Quality-Drift Monit
 Authors: Amjaad Afana and Sarah Alzahrani
 
 Slides (open in any browser, with animations): https://engamjaadtec.github.io/potato-shift-monitor/slides.html
+Video (87 s): https://engamjaadtec.github.io/potato-shift-monitor/The_False_Alarm_87s.mp4
 Slides (PDF): https://engamjaadtec.github.io/potato-shift-monitor/slides.pdf
 Paper (PDF): https://engamjaadtec.github.io/potato-shift-monitor/paper.pdf
 GitHub repository: https://github.com/engAmjaadtec/potato-shift-monitor
