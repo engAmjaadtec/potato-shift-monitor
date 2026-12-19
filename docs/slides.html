@@ -1,11 +1,20 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" class="no-js"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>When the camera drifts, not the potatoes</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;600;700&display=swap">
 <style>
-html, body { margin: 0; height: 100%; background: #0B100D; overflow: hidden; }
-#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+html, body { margin: 0; height: 100%; background: #0B100D; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.no-js #stage, .no-js #nav, .no-js #turn, .no-js #hint, .no-js #bar { display: none !important; }
+@media (pointer: coarse) { #hint { display: none; } }
+#nojs { display: none; color: #F6F1E6; font: 18px/1.5 Arial, sans-serif; padding: 32px; }
+.no-js #nojs { display: block; }
+#nav { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; z-index: 5; }
+#nav button { font: 600 18px Arial, sans-serif; color: #F6F1E6; background: #2E3B3399; border: 0; border-radius: 20px; width: 52px; height: 40px; opacity: 0.8; cursor: pointer; }
+#turn { display: none; position: fixed; top: 10px; left: 50%; transform: translateX(-50%); font: 14px Arial, sans-serif; color: #17211B; background: #E0952F; padding: 6px 14px; border-radius: 16px; z-index: 5; }
+@media (orientation: portrait) and (max-width: 900px) { #turn { display: block; } }
+#stage { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
 #stage > section { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: none; overflow: hidden; }
 #stage > section.on { display: flex; animation: slidein 500ms ease both; }
 @keyframes slidein { from { opacity: 0; } }
@@ -331,7 +340,11 @@ table.t { font-size: 34px; color: var(--ink); width: 1664px; }
 
 </div>
 <div id="bar"></div><div id="hint">← → to move · F for full screen</div>
+<div id="nav"><button id="prev" aria-label="Previous slide">‹</button><button id="next" aria-label="Next slide">›</button></div>
+<div id="turn">Turn your phone sideways for a bigger view</div>
+<div id="nojs">This presentation needs JavaScript. If you opened the file in a preview, open it in Safari or Chrome instead, or use the link: https://engamjaadtec.github.io/potato-shift-monitor/slides.html</div>
 <script>
+document.documentElement.classList.remove('no-js');
 const stage = document.getElementById('stage');
 const S = [...stage.children];
 let cur = 0;
@@ -368,7 +381,17 @@ addEventListener('keydown', e => {
   else if (e.key === 'End') go(S.length - 1);
   else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
 });
-addEventListener('click', e => { if (!e.target.closest('a')) go(e.clientX < innerWidth / 4 ? cur - 1 : cur + 1); });
+document.getElementById('prev').addEventListener('click', e => { e.stopPropagation(); go(cur - 1); });
+document.getElementById('next').addEventListener('click', e => { e.stopPropagation(); go(cur + 1); });
+let tx = null, ty = null, lastTouch = 0;
+document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, {passive: true});
+document.addEventListener('touchend', e => {
+  if (tx === null || e.target.closest('a, button')) return;
+  const t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty; tx = null; lastTouch = Date.now();
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? cur + 1 : cur - 1);
+  else if (Math.abs(dx) < 10 && Math.abs(dy) < 10) go(t.clientX < innerWidth / 4 ? cur - 1 : cur + 1);
+}, {passive: true});
+document.addEventListener('click', e => { if (Date.now() - lastTouch < 800 || e.target.closest('a, button')) return; go(e.clientX < innerWidth / 4 ? cur - 1 : cur + 1); });
 addEventListener('resize', fit);
 fit();
 const start = Math.max(0, Math.min(S.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
