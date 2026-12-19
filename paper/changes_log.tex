@@ -25,7 +25,7 @@ No. & Comment & What we changed & Where & Status \\
 6 & Details & MODERN also localises faults (Tab.~I). No augmentation is \emph{more} robust to blur (0.379 vs 0.287). MobileNetV2 without augmentation is best (0.925); embeddings+SVM is third. CNN FPR 0.92 is one seed, 0.518 the seed mean; FPR columns added to Tab.~III. Multi-view licence CC~BY~4.0. & Tab.~I, III; Sec.~III, V-A & \done \\
 7 & Correct \texttt{metrics.py} and rerun & Truth now depends only on the scenario; a wrong \emph{both} alarm counts as a false imaging alarm. Two unit tests added. All monitoring runs repeated; new results in \texttt{results/grid\_*\_v2}. & Code, Sec.~IV-C & \done \\
 8 & Camera rule on motion blur, contrast, JPEG & New hold-out table: the rule never paused on JPEG (10.4 false alarms per 100 batches remain). Paused share and missed rises reported. & Tab.~VI, Sec.~V-C & \done \\
-9 & Labels per 100 batches; labels-only chart & M2 labels 388 tubers per 100 batches, M2+rule 868. New labels-only chart ($m$ = 2, 5, 10): no false alarms from the camera, 0.1\% missed, but slower (6.4 vs 2.2 batches). & Tab.~IV, Sec.~V-D, Fig.~3 & \done \\
+9 & Labels per 100 batches; labels-only chart & M2 labels 388 tubers per 100 batches, M2+rule 868. New labels-only chart ($m$ = 2, 5, 10): not affected by the camera, 0.1\% missed, but slower (6.4 vs 2.2 batches). & Tab.~IV, Sec.~V-D, Fig.~3 & \done \\
 -- & Optional: three seeds in the main table & Only seed-0 predictions were saved, so the streams could not be rerun with three seeds. & Sec.~VI & \limitn \\
 10 & Main lesson at end of introduction & New ``Main lesson'' paragraph with the chosen message. & Sec.~I & \done \\
 11 & Results in three parts & Results now: false alarms, missed defects, delay (after a short Layer-1 part). & Sec.~V & \done \\
@@ -33,7 +33,7 @@ No. & Comment & What we changed & Where & Status \\
 13 & Figure 3: add blur example & Two examples: brightness (M2 fails) and blur (rule pauses). & Fig.~4 & \done \\
 14 & One main comparison figure & False alarms, missed rises and delay for M0, M2, M2+rule, labels-only and oracle; oracle marked as not usable. & Fig.~3 & \done \\
 15 & Wording & ``Planned before the experiments''; ``trap'' sentence and 10,117-image sentence removed. & Sec.~IV & \done \\
-16 & References & 24 references, 13 from 2023--2026; leaf-disease and general papers removed; arXiv 2412.12910 and 2407.21748 read and cited; DOIs checked on Crossref. & References & \done \\
+16 & References & 24 references, 13 from 2023--2026; leaf-disease and general papers removed; arXiv 2412.12910 and 2407.21748 cited; DOIs checked on Crossref. & References & \done \\
 Rules & Abstract, style, numbers, AI statement & Abstract 196 words with the three requested sentences; abbreviations defined; one idea per sentence; numbers match the GitHub tables. No course name or IDs. Double-blind version without names and link. AI statement to be written by us in our own words. & Whole paper & AI: \pending \\
 \bottomrule
 \end{tabularx}
