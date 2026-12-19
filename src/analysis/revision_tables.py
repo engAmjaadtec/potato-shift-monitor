@@ -92,7 +92,7 @@ def r4_budget(g, clf):
         if x.empty:
             continue
         harm = x[(x.timing == "imaging_only") & x.imaging.isin(HARMFUL)]
-        step = x[(x.timing == "product_only") & (x.product == "step10")]
+        step = x[(x.timing == "product_only") & (x["product"] == "step10")]
         name = {MAIN: "M2 (k = 50)", RULE: "M2 + rule (k = 100)"}.get(mon, mon.replace("LabelOnly[m=", "Labels only, m = ").replace("]", " per batch"))
         rows.append([name, round(x["labels_per100"].mean(), 0), round(harm["false_product_per100"].mean(), 2),
                      round(step["ced_batches"].mean(), 1), round(100 * step["missed_rate"].mean(), 1)])
