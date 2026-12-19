@@ -22,6 +22,9 @@ img{max-width:100%;border:1px solid #eee;margin:.6rem 0}.box{background:#f5f8f4;
 """
 
 
+P5_FIGURES = ["F1_architecture.png", "F1_blur_brightness.png", "F3_example_streams.png", "F_main_tradeoff.png"]
+
+
 def table_html(csv: Path, max_rows: int = 20) -> str:
     if not csv.exists():
         return "<p><em>Not generated yet.</em></p>"
@@ -42,8 +45,11 @@ def main():
     res = Path(cfg["paths"]["results"])
     docs = ensure_dir(REPO_ROOT / "docs")
     figs = ensure_dir(docs / "figures")
-    for f in (res / "figures").glob("*.png"):
-        shutil.copy(f, figs / f.name)
+    for f in figs.glob("*.png"):  # keep only the figures used in the current paper
+        f.unlink()
+    for name in P5_FIGURES:
+        if (res / "figures" / name).exists():
+            shutil.copy(res / "figures" / name, figs / name)
     imgs = {p.stem: f"figures/{p.name}" for p in figs.glob("*.png")}
 
     def img(prefix, cap):
@@ -64,20 +70,29 @@ def main():
 <p>A defect-rate chart on a potato line watches a classifier, not the potatoes. When lighting, blur, background or the camera change,
 the classifier's error rates move and the chart raises false alarms or hides real ones. We ask whether a monitor can tell a real
 quality drift (label shift) from a camera drift (covariate shift) and say which one occurred.</p>
+<div class="box"><b>Main lesson.</b> A change in the images can give false alarms about the potatoes. Pausing the monitor when the
+camera looks unreliable removes these alarms but misses most real defect rises. A small hand-labelled sample per batch avoids both
+errors but is about three times slower, so we recommend it as a safety net next to the classifier chart.</div>
 <h2>Method</h2>
 <p><b>Layer 1</b> classifies each tuber (classical models on colour/texture/shape features, a CNN from scratch, fine-tuned MobileNetV2).
 <b>Layer 2</b> monitors batches of 50 tubers: M0 charts the predicted defect rate, M1 corrects it for fixed error rates,
 and M2 adds a label-aware embedding drift test, a small labelled spot-check and a rule that reports the cause of each alarm.
+An exploratory camera-health rule pauses product alarms when a spot-check shows TPR &minus; FPR &lt; 0.5, and a labels-only chart
+uses m hand-labelled tubers per batch and no classifier.
 All monitors are calibrated to the same in-control average run length (ARL<sub>0</sub> = 200 batches) and evaluated on drift streams
-re-sampled from real PotatoCare and multi-view tuber images.</p>
+re-sampled from real PotatoCare and multi-view tuber images (cross-dataset shift: background and phone).</p>
+{img('F1_architecture', 'Layered architecture of the system.')}
 <h2>Key results</h2>
-<div class="box">Numbers below are from the paper. False alarms per 100 batches; delays in batches of 50 tubers; † post-hoc rule.</div>
-<h3>Monitoring (EWMA, MobileNetV2)</h3>{table_html(res / 'tables' / 'T3_main_ewma.csv')}
-{img('F3_', 'One stream: imaging drift, then product drift, seen by the three monitors.')}
-{img('F4_', 'Delay vs false alarms as each monitor limit moves.')}
-<h3>Cause attribution (M2)</h3>{table_html(res / 'tables' / 'T4_attribution.csv')}
+<div class="box">Numbers below are the same as in the paper. False alarms per 100 batches; delays in batches of 50 tubers; † exploratory rule.</div>
+{img('F_main_tradeoff', 'Main trade-off: false alarms, missed defect rises and delay for each monitor. The oracle is not usable in a factory.')}
+<h3>1. False alarms (EWMA, MobileNetV2)</h3>{table_html(res / 'tables' / 'T3_main_ewma.csv')}
+<h3>2. Missed defects: cost of the camera-health rule</h3>{table_html(res / 'tables' / 'R2_rule_cost.csv')}
+<h3>3. Delay and labelling cost</h3>{table_html(res / 'tables' / 'R4_label_budget.csv')}
+{img('F3_example_streams', 'Two streams: brightness (M2 adds false alarms) and blur (the rule pauses product monitoring).')}
+<h3>Cause attribution (M2)</h3>{table_html(res / 'tables' / 'R1_attribution.csv')}
+<h3>Camera-health rule on changes not used to design it</h3>{table_html(res / 'tables' / 'R3_holdout.csv')}
 <h3>Layer 1 classifiers</h3>{table_html(res / 'tables' / 'T1_layer1.csv')}
-{img('F2_', 'Macro-F1 vs corruption severity.')}
+{img('F1_blur_brightness', 'Macro-F1 and healthy FPR against blur and brightness severity.')}
 <h2>Reproduce</h2>
 <p>Open <code>notebooks/colab_runner.ipynb</code> on a Colab T4 GPU, or run the steps in the README. All settings are in <code>configs/config.yaml</code>.</p>
 </body></html>"""

@@ -1,0 +1,3 @@
+Monitor,"Macro-F1, mean over scenarios","Macro-F1, pooled counts",Imaging changes called imaging (%),called both (%),called product (%),no alarm (%)
+M2 (planned),0.472,0.32,23.6,59.6,16.8,0.0
+M2 + camera-health rule,0.327,0.3,80.1,3.1,16.8,0.0

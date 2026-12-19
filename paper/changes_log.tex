@@ -1,37 +1,40 @@
 % Change log for the P5 package: one row per item of the instructor's comments on P4.
-% Status: Pending / In progress / Done. Fill "What we changed" and "Where" as each item is finished.
-\documentclass[11pt]{article}
-\usepackage[margin=2cm]{geometry}
+\documentclass[10pt]{article}
+\usepackage[margin=1.6cm]{geometry}
 \usepackage{booktabs,tabularx,xcolor}
+\usepackage[hidelinks]{hyperref}
 \newcommand{\pending}{\textcolor{red}{Pending}}
 \newcommand{\done}{\textcolor{blue}{Done}}
+\newcommand{\limitn}{\textcolor{blue}{Limitation}}
+\pagestyle{empty}
 \begin{document}
 \section*{Response to the comments on P4}
-Changes in the paper are shown in \textcolor{blue}{blue}.
+Changes in the paper are shown in \textcolor{blue}{blue}. Section (Sec.), Table (Tab.) and Figure (Fig.) numbers refer to the P5 paper.
 
-\small
-\begin{tabularx}{\textwidth}{@{}lXXll@{}}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l>{\hsize=.8\hsize}X>{\hsize=1.2\hsize}Xll@{}}
 \toprule
 No. & Comment & What we changed & Where & Status \\
 \midrule
-1 & One correct P5 package (paper, LaTeX folder, slides, working links); start from the GitHub version; add the architecture figure and missed-detection rates & & & \pending \\
-2 & Report both cause-attribution scores (0.597 average over scenarios, about 0.51 from the counts) and explain the difference; M2 reports 24\% of imaging changes as imaging and 60\% as both & & & \pending \\
-3 & Explain under Table 5 why M0 and M1 are the same (calibration TPR 1.00, FPR 0.00); the FPR comes from only 123 healthy images & & & \pending \\
-4 & Call the background and phone tests ``cross-dataset shift'' & & & \pending \\
-5 & Show the cost of the camera-health rule (misses 76--80\% of simultaneous defect rises, 97--100\% when the image changes first) & & & \pending \\
-6 & Details: MODERN also localises faults (Table 1); augmentation and blur (0.379 vs 0.287); embeddings+SVM is not second; CNN FPR 0.92 vs 0.518; licence of the multi-view dataset & & & \pending \\
-7 & Correct \texttt{src/layer2/metrics.py} (truth must depend only on the scenario; a wrong ``both'' alarm is a false imaging alarm) and rerun the monitoring & & & \pending \\
-8 & Test the camera-health rule on motion blur, contrast and JPEG; report how often it switches off product monitoring and how many defect rises it misses & & & \pending \\
-9 & Labelled potatoes per 100 batches for M2; compare with a chart that uses only the labelled checks & & & \pending \\
--- & Optional: main table with the three MobileNetV2 seeds, or state it as a limitation & & & \pending \\
-10 & Main lesson at the end of the introduction & & & \pending \\
-11 & Results in three parts: false alarms, missed defects, delay & & & \pending \\
-12 & Figure 1 larger, blur and brightness only & & & \pending \\
-13 & Figure 3: add a blur example next to brightness & & & \pending \\
-14 & One main figure comparing M0, M2, the camera rule and the oracle on false alarms and missed defects; the oracle is not usable in a factory & & & \pending \\
-15 & ``Planned before the experiments'' instead of ``pre-registered''; remove ``That design hides a trap'' and the 10,117-image sentence & & & \pending \\
-16 & 20--25 references, mostly 2023--2026; remove leaf papers; read arXiv 2412.12910 and 2407.21748; check every DOI & & & \pending \\
-Rules & Abstract $\le$ 200 words; one idea per sentence; abbreviations defined; same numbers in paper, slides and GitHub; AI-use statement in our own words & & & \pending \\
+1 & One P5 package; start from the GitHub version; architecture figure; missed-detection rates; slides & Rewrote the paper from the GitHub version in the IEEE conference template (6 pages). New architecture figure. Missed-detection rates in text and Fig.~3. Package: PDF, LaTeX folder, links. Slides will be added separately. & Fig.~1, Sec.~V-C & Slides: \pending \\
+2 & Report both attribution scores and explain the difference & Both scores reported with the reason they differ. After the fix in item~7 the values are 0.47 (average over scenarios) and 0.32 (pooled counts), not 0.597 and 0.51. M2 calls 24\% of imaging changes \emph{imaging} and 60\% \emph{both}. & Sec.~V-B, Tab.~V & \done \\
+3 & Explain why M0 = M1 & Note under the main table: calibration TPR 1.00 and FPR 0.00; FPR from only 123 healthy images (upper bound 2.4\%); pool FPR 0.01. & Tab.~IV & \done \\
+4 & ``Cross-dataset shift'' & New paragraph in Data; the term is used in all tables and figures. & Sec.~III & \done \\
+5 & Cost of the camera-health rule & The rule misses 72--81\% of rises that start with the image change and 95--100\% when the image changes first. & Abstract, Sec.~V-C, Fig.~3 & \done \\
+6 & Details & MODERN also localises faults (Tab.~I). No augmentation is \emph{more} robust to blur (0.379 vs 0.287). MobileNetV2 without augmentation is best (0.925); embeddings+SVM is third. CNN FPR 0.92 is one seed, 0.518 the seed mean; FPR columns added to Tab.~III. Multi-view licence CC~BY~4.0. & Tab.~I, III; Sec.~III, V-A & \done \\
+7 & Correct \texttt{metrics.py} and rerun & Truth now depends only on the scenario; a wrong \emph{both} alarm counts as a false imaging alarm. Two unit tests added. All monitoring runs repeated; new results in \texttt{results/grid\_*\_v2}. & Code, Sec.~IV-C & \done \\
+8 & Camera rule on motion blur, contrast, JPEG & New hold-out table: the rule never paused on JPEG (10.4 false alarms per 100 batches remain). Paused share and missed rises reported. & Tab.~VI, Sec.~V-C & \done \\
+9 & Labels per 100 batches; labels-only chart & M2 labels 388 tubers per 100 batches, M2+rule 868. New labels-only chart ($m$ = 2, 5, 10): no false alarms from the camera, 0.1\% missed, but slower (6.4 vs 2.2 batches). & Tab.~IV, Sec.~V-D, Fig.~3 & \done \\
+-- & Optional: three seeds in the main table & Only seed-0 predictions were saved, so the streams could not be rerun with three seeds. & Sec.~VI & \limitn \\
+10 & Main lesson at end of introduction & New ``Main lesson'' paragraph with the chosen message. & Sec.~I & \done \\
+11 & Results in three parts & Results now: false alarms, missed defects, delay (after a short Layer-1 part). & Sec.~V & \done \\
+12 & Figure 1: larger, blur and brightness only & Larger figure (column width, four panels) with blur and brightness only. & Fig.~2 & \done \\
+13 & Figure 3: add blur example & Two examples: brightness (M2 fails) and blur (rule pauses). & Fig.~4 & \done \\
+14 & One main comparison figure & False alarms, missed rises and delay for M0, M2, M2+rule, labels-only and oracle; oracle marked as not usable. & Fig.~3 & \done \\
+15 & Wording & ``Planned before the experiments''; ``trap'' sentence and 10,117-image sentence removed. & Sec.~IV & \done \\
+16 & References & 24 references, 13 from 2023--2026; leaf-disease and general papers removed; arXiv 2412.12910 and 2407.21748 read and cited; DOIs checked on Crossref. & References & \done \\
+Rules & Abstract, style, numbers, AI statement & Abstract 196 words with the three requested sentences; abbreviations defined; one idea per sentence; numbers match the GitHub tables. No course name or IDs. Double-blind version without names and link. AI statement to be written by us in our own words. & Whole paper & AI: \pending \\
 \bottomrule
 \end{tabularx}
 \end{document}

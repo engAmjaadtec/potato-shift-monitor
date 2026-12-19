@@ -6,7 +6,24 @@ Sarah Alzahrani · Amjaad Afana
 A lot-level defect-rate chart built on a vision classifier watches the classifier, not the potatoes.
 This repository tests whether a shift-aware monitor (M2) can tell a real product-quality drift
 (label shift) from an imaging drift (covariate shift), against a naive chart (M0), a
-misclassification-corrected chart (M1) and an oracle.
+misclassification-corrected chart (M1), a chart on a few hand-labelled tubers per batch, and an oracle.
+
+**Main lesson.** A change in the images can give false alarms about the potatoes. Pausing the monitor when the
+camera looks unreliable removes these alarms but misses most real defect rises. A small hand-labelled sample per
+batch avoids both errors but is about three times slower.
+
+## Main results (EWMA, MobileNetV2, ARL0 = 200, 500 streams per row)
+
+| | M0 = M1 | M2 (planned) | M2 + camera rule | Labels only, m = 10 | Oracle (not usable) |
+| --- | --- | --- | --- | --- | --- |
+| False alarms / 100 batches, no drift | 1.18 | 0.94 | 0.55 | 0.48 | 0.53 |
+| False alarms / 100 batches, blur and cross-dataset shifts | 66–68 | 28–33 | 0.56–0.81 | 0.46–0.50 | 0.52–0.53 |
+| Missed rises starting with the image change | 0% | 0% | 72–81% | 0.1% | 0% |
+| Delay, +10-point rise (batches) | 1.3 | 2.2 | 2.2 | 6.4 | 1.7 |
+| Labelled tubers / 100 batches | 0 | 388 | 868 | 1,000 | – |
+
+All tables are in `results/tables/` (R1–R4 were added after the P4 review; the attribution metric was corrected,
+see `src/layer2/metrics.py` and `tests/test_metrics.py`). The paper sources are in `paper/` (`final_paper_p5.tex`).
 
 ## Run order (Google Colab, T4 GPU)
 
@@ -17,8 +34,9 @@ misclassification-corrected chart (M1) and an oracle.
 | 3 Classical | `python -m src.layer1.classical` | `results/layer1_classical*.csv` |
 | 4 Deep | `python -m src.layer1.deep --model mobilenetv2` (and `cnn_scratch`, `mobilenetv2_noaug`, `mnv2_emb_svm`) | `results/layer1_deep.csv` |
 | 5 Cache | `python -m src.layer1.cache` | prediction + embedding cache, `results/layer1_shift.csv` |
-| 6 Grid | `python -m src.layer2.run_grid --tier A` (then B, C) | `results/grid_*.csv` |
-| 7 Tables/figures | `python -m src.analysis.make_tables` | `results/tables/*.tex`, `results/figures/*.pdf` |
+| 6 Grid | `python -m src.layer2.run_grid --tier A` (then B, C, D) | `results/grid_*_v2/*.csv` |
+| 7 Tables | `python -m src.analysis.make_tables` and `python -m src.analysis.revision_tables` | `results/tables/*.csv`, `*.tex` |
+| 8 Figures and site | `python -m src.analysis.figures_p5` and `python -m src.analysis.make_site` | `results/figures/*.pdf`, `docs/` |
 
 `python -m pytest -q tests` checks the simulator, ARL0 calibration and the label-aware input test in under a minute.
 `python -m src.layer2.run_grid --synthetic --quick` runs the whole monitoring layer on a synthetic cache.
@@ -28,7 +46,7 @@ All settings (seeds, splits, grid, ARL0, spot-check rule) live in `configs/confi
 ## Data
 
 - PotatoCare v2 (Mendeley 7vm7xskfg4, CC BY 4.0): main source, 3,905 images in 10 folders, grouped into six classes.
-- Multi-view tuber dataset (Mendeley rgn2d2jb7f): natural imaging shift (concrete background, second phone).
+- Multi-view tuber dataset (Mendeley rgn2d2jb7f, CC BY 4.0): cross-dataset shift (concrete background, second phone); test only.
 - The Kaggle "potato-diseases-datasets" (Faria et al.) set is not used as an external test: 426 of its 450 images are byte-identical to PotatoCare images.
 
 Images are not stored in this repository; `notebooks/colab_runner.ipynb` downloads them.

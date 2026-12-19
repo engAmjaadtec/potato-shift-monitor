@@ -1,0 +1,19 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Labelling budget: M2 against a chart that uses only hand-labelled tubers (Tier B, EWMA).}
+\label{tab:R4_label_budget}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+Monitor & Labelled tubers / 100 batches & False alarms / 100 (harmful imaging) & Delay, +10 pp step (batches) & Missed, +10 pp step (%) \\
+\midrule
+M2 (k = 50) & 388.0 & 31.33 & 2.2 & 0.0 \\
+M2 + rule (k = 100) & 868.0 & 0.66 & 2.2 & 0.0 \\
+Labels only, m = 10 per batch & 1000.0 & 0.48 & 6.4 & 0.0 \\
+Labels only, m = 2 per batch & 200.0 & 0.5 & 20.2 & 1.2 \\
+Labels only, m = 5 per batch & 500.0 & 0.51 & 10.5 & 0.0 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}

@@ -13,22 +13,29 @@ img{max-width:100%;border:1px solid #eee;margin:.6rem 0}.box{background:#f5f8f4;
 <p>A defect-rate chart on a potato line watches a classifier, not the potatoes. When lighting, blur, background or the camera change,
 the classifier's error rates move and the chart raises false alarms or hides real ones. We ask whether a monitor can tell a real
 quality drift (label shift) from a camera drift (covariate shift) and say which one occurred.</p>
+<div class="box"><b>Main lesson.</b> A change in the images can give false alarms about the potatoes. Pausing the monitor when the
+camera looks unreliable removes these alarms but misses most real defect rises. A small hand-labelled sample per batch avoids both
+errors but is about three times slower, so we recommend it as a safety net next to the classifier chart.</div>
 <h2>Method</h2>
 <p><b>Layer 1</b> classifies each tuber (classical models on colour/texture/shape features, a CNN from scratch, fine-tuned MobileNetV2).
 <b>Layer 2</b> monitors batches of 50 tubers: M0 charts the predicted defect rate, M1 corrects it for fixed error rates,
 and M2 adds a label-aware embedding drift test, a small labelled spot-check and a rule that reports the cause of each alarm.
+An exploratory camera-health rule pauses product alarms when a spot-check shows TPR &minus; FPR &lt; 0.5, and a labels-only chart
+uses m hand-labelled tubers per batch and no classifier.
 All monitors are calibrated to the same in-control average run length (ARL<sub>0</sub> = 200 batches) and evaluated on drift streams
-re-sampled from real PotatoCare and multi-view tuber images.</p>
+re-sampled from real PotatoCare and multi-view tuber images (cross-dataset shift: background and phone).</p>
+<figure><img src="figures/F1_architecture.png" alt="Layered architecture of the system."><figcaption>Layered architecture of the system.</figcaption></figure>
 <h2>Key results</h2>
-<div class="box">Numbers below are from the paper. False alarms per 100 batches; delays in batches of 50 tubers; † post-hoc rule.</div>
-<h3>Monitoring (EWMA, MobileNetV2)</h3><table class="dataframe">
+<div class="box">Numbers below are the same as in the paper. False alarms per 100 batches; delays in batches of 50 tubers; † exploratory rule.</div>
+<figure><img src="figures/F_main_tradeoff.png" alt="Main trade-off: false alarms, missed defect rises and delay for each monitor. The oracle is not usable in a factory."><figcaption>Main trade-off: false alarms, missed defect rises and delay for each monitor. The oracle is not usable in a factory.</figcaption></figure>
+<h3>1. False alarms (EWMA, MobileNetV2)</h3><table class="dataframe">
   <thead>
     <tr style="text-align: right;">
       <th>Scenario</th>
       <th>M0 naive</th>
       <th>M1 corrected</th>
       <th>M2 shift-aware</th>
-      <th>M2 + J rule†</th>
+      <th>M2 + $J$ rule$^\dagger$</th>
       <th>Oracle</th>
     </tr>
   </thead>
@@ -109,15 +116,15 @@ re-sampled from real PotatoCare and multi-view tuber images.</p>
       <td>brightness-3, then product step10</td>
       <td>1.4 / 1.00</td>
       <td>1.4 / 1.00</td>
-      <td>3.0 / 0.15</td>
-      <td>2.7 / 0.16</td>
+      <td>3.0 / 0.47</td>
+      <td>2.7 / 0.46</td>
       <td>1.8 / --</td>
     </tr>
     <tr>
       <td>gaussian blur-3, then product step10</td>
       <td>0.0 / 1.00</td>
       <td>0.0 / 1.00</td>
-      <td>1.0 / 0.61</td>
+      <td>1.0 / 0.90</td>
       <td>0.0 / 0.61</td>
       <td>1.7 / --</td>
     </tr>
@@ -125,7 +132,7 @@ re-sampled from real PotatoCare and multi-view tuber images.</p>
       <td>natural background, then product step10</td>
       <td>0.0 / 1.00</td>
       <td>0.0 / 1.00</td>
-      <td>1.2 / 0.57</td>
+      <td>1.2 / 0.94</td>
       <td>0.0 / 0.61</td>
       <td>1.7 / --</td>
     </tr>
@@ -133,8 +140,8 @@ re-sampled from real PotatoCare and multi-view tuber images.</p>
       <td>natural device, then product step10</td>
       <td>0.0 / 1.00</td>
       <td>0.0 / 1.00</td>
-      <td>1.4 / 0.60</td>
-      <td>22.2 / 0.62</td>
+      <td>1.4 / 0.91</td>
+      <td>22.2 / 0.63</td>
       <td>1.7 / --</td>
     </tr>
     <tr>
@@ -171,39 +178,182 @@ re-sampled from real PotatoCare and multi-view tuber images.</p>
     </tr>
   </tbody>
 </table>
-<figure><img src="figures/F3_example_stream.png" alt="One stream: imaging drift, then product drift, seen by the three monitors."><figcaption>One stream: imaging drift, then product drift, seen by the three monitors.</figcaption></figure>
-<figure><img src="figures/F4_tradeoff_brightness-3.png" alt="Delay vs false alarms as each monitor limit moves."><figcaption>Delay vs false alarms as each monitor limit moves.</figcaption></figure>
-<h3>Cause attribution (M2)</h3><table class="dataframe">
+<h3>2. Missed defects: cost of the camera-health rule</h3><table class="dataframe">
   <thead>
     <tr style="text-align: right;">
-      <th>True \ reported</th>
-      <th>Product</th>
-      <th>Imaging</th>
-      <th>Both</th>
-      <th>No alarm</th>
+      <th>Imaging change</th>
+      <th>Defect rise starts</th>
+      <th>Missed, M2 (%)</th>
+      <th>Missed, M2 + rule (%)</th>
+      <th>Batches with product monitoring off after the image change (%)</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td>Product</td>
-      <td>7525</td>
-      <td>1132</td>
-      <td>1343</td>
-      <td>0</td>
+      <td>gaussian blur-3</td>
+      <td>together</td>
+      <td>0--0</td>
+      <td>76--78</td>
+      <td>99.8</td>
     </tr>
     <tr>
-      <td>Imaging</td>
-      <td>1682</td>
-      <td>2356</td>
-      <td>5962</td>
-      <td>0</td>
+      <td>gaussian blur-3</td>
+      <td>image first</td>
+      <td>0--0</td>
+      <td>100--100</td>
+      <td>99.6</td>
     </tr>
     <tr>
-      <td>Both</td>
-      <td>1413</td>
-      <td>1515</td>
-      <td>5072</td>
-      <td>0</td>
+      <td>natural background</td>
+      <td>together</td>
+      <td>0--0</td>
+      <td>76--81</td>
+      <td>99.8</td>
+    </tr>
+    <tr>
+      <td>natural background</td>
+      <td>image first</td>
+      <td>0--0</td>
+      <td>100--100</td>
+      <td>99.6</td>
+    </tr>
+    <tr>
+      <td>natural device</td>
+      <td>together</td>
+      <td>0--0</td>
+      <td>72--79</td>
+      <td>99.1</td>
+    </tr>
+    <tr>
+      <td>natural device</td>
+      <td>image first</td>
+      <td>0--0</td>
+      <td>95--97</td>
+      <td>98.8</td>
+    </tr>
+  </tbody>
+</table>
+<h3>3. Delay and labelling cost</h3><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Monitor</th>
+      <th>Labelled tubers / 100 batches</th>
+      <th>False alarms / 100 (harmful imaging)</th>
+      <th>Delay, +10 pp step (batches)</th>
+      <th>Missed, +10 pp step (%)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>M2 (k = 50)</td>
+      <td>388.0</td>
+      <td>31.33</td>
+      <td>2.2</td>
+      <td>0.0</td>
+    </tr>
+    <tr>
+      <td>M2 + rule (k = 100)</td>
+      <td>868.0</td>
+      <td>0.66</td>
+      <td>2.2</td>
+      <td>0.0</td>
+    </tr>
+    <tr>
+      <td>Labels only, m = 10 per batch</td>
+      <td>1000.0</td>
+      <td>0.48</td>
+      <td>6.4</td>
+      <td>0.0</td>
+    </tr>
+    <tr>
+      <td>Labels only, m = 2 per batch</td>
+      <td>200.0</td>
+      <td>0.50</td>
+      <td>20.2</td>
+      <td>1.2</td>
+    </tr>
+    <tr>
+      <td>Labels only, m = 5 per batch</td>
+      <td>500.0</td>
+      <td>0.51</td>
+      <td>10.5</td>
+      <td>0.0</td>
+    </tr>
+  </tbody>
+</table>
+<figure><img src="figures/F3_example_streams.png" alt="Two streams: brightness (M2 adds false alarms) and blur (the rule pauses product monitoring)."><figcaption>Two streams: brightness (M2 adds false alarms) and blur (the rule pauses product monitoring).</figcaption></figure>
+<h3>Cause attribution (M2)</h3><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Monitor</th>
+      <th>Macro-F1, mean over scenarios</th>
+      <th>Macro-F1, pooled counts</th>
+      <th>Imaging changes called imaging (%)</th>
+      <th>called both (%)</th>
+      <th>called product (%)</th>
+      <th>no alarm (%)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>M2 (planned)</td>
+      <td>0.472</td>
+      <td>0.32</td>
+      <td>23.6</td>
+      <td>59.6</td>
+      <td>16.8</td>
+      <td>0.0</td>
+    </tr>
+    <tr>
+      <td>M2 + camera-health rule</td>
+      <td>0.327</td>
+      <td>0.30</td>
+      <td>80.1</td>
+      <td>3.1</td>
+      <td>16.8</td>
+      <td>0.0</td>
+    </tr>
+  </tbody>
+</table>
+<h3>Camera-health rule on changes not used to design it</h3><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Hold-out imaging change</th>
+      <th>M0</th>
+      <th>M2</th>
+      <th>M2 + rule</th>
+      <th>Oracle</th>
+      <th>Monitoring off (%)</th>
+      <th>Rule: missed rises (%)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>contrast-3</td>
+      <td>1.30</td>
+      <td>2.02</td>
+      <td>1.27</td>
+      <td>0.50</td>
+      <td>0.0</td>
+      <td>0--0</td>
+    </tr>
+    <tr>
+      <td>jpeg-3</td>
+      <td>61.08</td>
+      <td>19.92</td>
+      <td>10.39</td>
+      <td>0.52</td>
+      <td>0.0</td>
+      <td>0--0</td>
+    </tr>
+    <tr>
+      <td>motion blur-3</td>
+      <td>5.80</td>
+      <td>5.49</td>
+      <td>3.66</td>
+      <td>0.53</td>
+      <td>0.6</td>
+      <td>0--0</td>
     </tr>
   </tbody>
 </table>
@@ -381,7 +531,7 @@ re-sampled from real PotatoCare and multi-view tuber images.</p>
     </tr>
   </tbody>
 </table>
-<figure><img src="figures/F2_f1_vs_severity.png" alt="Macro-F1 vs corruption severity."><figcaption>Macro-F1 vs corruption severity.</figcaption></figure>
+<figure><img src="figures/F1_blur_brightness.png" alt="Macro-F1 and healthy FPR against blur and brightness severity."><figcaption>Macro-F1 and healthy FPR against blur and brightness severity.</figcaption></figure>
 <h2>Reproduce</h2>
 <p>Open <code>notebooks/colab_runner.ipynb</code> on a Colab T4 GPU, or run the steps in the README. All settings are in <code>configs/config.yaml</code>.</p>
 </body></html>

@@ -1,0 +1,406 @@
+% P5 version of the paper (IEEE conference format). Changes made after the instructor's comments on P4 are in blue.
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{./}{../results/}} % figures/ here (Overleaf) or ../results/figures/ (GitHub)
+% Two switches:
+%   blind version     -> compile final_paper_p5_blind.tex (no names, no affiliation, no GitHub link)
+%   \showchangestrue  -> changes made after the instructor's comments on P4 are shown in blue
+\newif\ifblind
+\ifdefined\makeblind \blindtrue \else \blindfalse \fi
+\newif\ifshowchanges \showchangestrue
+\ifshowchanges
+  \newcommand{\chg}[1]{{\color{blue}#1}}
+  \newenvironment{changed}{\color{blue}}{}
+\else
+  \newcommand{\chg}[1]{#1}
+  \newenvironment{changed}{}{}
+\fi
+
+\begin{document}
+
+\title{When the Camera Drifts, Not the Potatoes:\\Shift-Aware Quality-Drift Monitoring for Vision-Based Tuber Inspection}
+
+\ifblind
+\author{\IEEEauthorblockN{Anonymous authors}\IEEEauthorblockA{Affiliation removed for double-blind review}}
+\else
+\author{\IEEEauthorblockN{Sarah Alzahrani and Amjaad Afana}
+\IEEEauthorblockA{Effat University, Jeddah, Saudi Arabia}}
+\fi
+
+\maketitle
+
+\begin{abstract}
+\begin{changed}
+A defect-rate monitor on a potato line watches a classifier, not the potatoes.
+We test whether a lot-level monitor can tell a real rise in defects (label shift) from a change in the images (covariate shift).
+Layer~1 compares classical models, a convolutional neural network (CNN) trained from scratch and a fine-tuned MobileNetV2 on 3,859 de-duplicated PotatoCare images.
+Layer~2 compares a chart on the predicted defect rate (M0), an error-corrected chart (M1), a shift-aware monitor (M2), a chart on a few hand-labelled tubers per batch, and an oracle, all set to the same in-control run length.
+Under blur and two cross-dataset shifts, M0 and M1 raised 66 to 68 false product alarms per 100 batches, against about 0.5 for an oracle.
+The planned monitor M2 reduced these false alarms to 28 to 33, but its cause attribution failed under harmful shift.
+An exploratory camera-health rule reduced false alarms to 0.56 to 0.81, but it missed 72\% to 81\% of defect rises that started together with the image change.
+Ten hand-labelled tubers per batch gave 0.48 false alarms and missed almost no rise, but detected a 10-point rise after 6.4 batches instead of 2.2.
+Code and results are public.
+\end{changed}
+\end{abstract}
+
+\begin{IEEEkeywords}
+quality control, distribution shift, label shift, control charts, potato inspection, computer vision
+\end{IEEEkeywords}
+
+\section{Introduction}
+A single tuber with soft rot can go unnoticed in a storage bin, and roughly 14\% of the world's food is lost between harvest and retail~\cite{fao2019}.
+Vision models can classify tubers quickly and consistently~\cite{li2025,wu2025}.
+An operator, however, needs to know whether the whole \emph{lot} is getting worse.
+The natural design is to classify every tuber and put the predicted defect rate on a control chart~\cite{montgomery2019}.
+\chg{This chart watches the classifier, not the potatoes.}
+When the lights dim, a lens gathers dust, the background changes or a camera is replaced, the classifier's true- and false-positive rates (TPR, FPR) move.
+The predicted defect rate moves with them, and the chart raises an alarm although no potato changed.
+
+\paragraph*{Who benefits}
+Line operators get alarms they can trust and a hint whether to check the potatoes or the camera.
+Quality managers get a truthful defect-rate estimate.
+Processors and cold stores, such as Saudi producers working toward Vision 2030 food-security goals, can re-sort lots instead of discarding them, and suppliers are not blamed for camera faults.
+
+\paragraph*{Question}
+When a potato line's images change but the potatoes do not, does a defect-rate monitor built on a vision classifier still tell the truth, and can a shift-aware monitor report which kind of change occurred?
+
+\paragraph*{Contributions}
+(1)~A controlled test on public potato images, with synthetic corruptions and two cross-dataset shifts, of five lot monitors set to the same in-control run length.
+(2)~Evidence that the harm depends on the classifier: blur breaks a fine-tuned MobileNetV2, brightness breaks the best classical model, and a CNN trained from scratch is blur-robust but weak.
+(3)~A shift-aware monitor and an honest account of where it fails, \chg{including a camera-health rule tested on changes not used to design it.}
+\chg{(4)~A comparison with a chart that uses only hand-labelled tubers, at a similar labelling budget.}
+
+\begin{changed}
+\paragraph*{Main lesson}
+A change in the images can give false alarms about the potatoes.
+We can reduce these alarms, but then we can miss real defects: switching off product monitoring when the camera looks unreliable removed the false alarms and also missed most defect rises that came with the image change.
+A small hand-labelled sample per batch avoided both errors but was about three times slower.
+A vision-based lot monitor therefore needs a labelled safety net, not only a better drift test.
+\end{changed}
+
+\section{Related Work}
+\paragraph*{Potato inspection}
+Recent detectors find surface defects on single tubers with high accuracy~\cite{li2025,wu2025}.
+Under a brightness change or a new cultivar, potato defect F1 fell to 0.46, and domain adaptation restored it to 0.84~\cite{marino2020}; multi-source adaptation helps in the field~\cite{gao2024}.
+These works adapt the model and assume that someone already knows a shift happened; none turns predictions into a lot-level signal.
+
+\paragraph*{Charts that use classifiers}
+Attribute charts can be corrected for known, constant inspection errors~\cite{chen2022}.
+\chg{MODERN feeds a CNN's defect probability into an EWMA chart and also localises the fault~\cite{kang2026}, and CNN-based charts can detect and localise shifts in image data~\cite{sabahno2025}.}
+They do not model a change of the camera itself during monitoring.
+
+\paragraph*{Label shift and shift detection}
+Under pure label shift, adjusted counts and black-box confusion matrices recover the class prevalence~\cite{forman2008,lipton2018,schumacher2025}, also online~\cite{baby2023}.
+Two-sample tests on pretrained features detect dataset shift~\cite{rabanser2019}, and sequential tests can target only harmful shift, with labels~\cite{podkopaev2022} or without them~\cite{amoukou2024}.
+\chg{Closest to our question, diagnostic martingales identify the cause of a shift in a stream~\cite{hindy2024}, and an imaging framework separates prevalence, covariate and mixed shift~\cite{roschewitz2024}.}
+Neither is evaluated as a lot-quality chart with a fixed false-alarm budget, or against a simple labelled-sample chart (Table~\ref{tab:closest}).
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Closest monitoring approaches.}
+\label{tab:closest}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& Lot & Camera & Corrects & Explains \\
+& chart & change & errors & alarm \\
+\midrule
+Chen \& Yang~\cite{chen2022} & Yes & No & Fixed rates & No \\
+\chg{MODERN~\cite{kang2026}} & Yes & No & No & \chg{Fault location} \\
+\chg{Hindy et al.~\cite{hindy2024}} & No & Yes & No & \chg{Shift cause} \\
+\chg{Roschewitz et al.~\cite{roschewitz2024}} & No & Yes & No & \chg{Shift type} \\
+\textbf{M2 (ours)} & Yes & Yes & Re-estimated & Shift cause \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Data}
+\label{sec:data}
+\paragraph*{PotatoCare}
+The main source is PotatoCare v2~\cite{islam2025} (Mendeley Data, CC~BY~4.0); the archive holds 3,905 RGB tuber images in ten folders.
+We use six classes: Healthy, Dry Rot, Soft Rot, Blackspot Bruising, Common Scab and an aggregated Other Defect; the monitor works at the binary level (healthy vs.\ any defect).
+Images were resized to $224\times224$, and images within a perceptual-hash distance of 6 form one group that never crosses splits.
+This removed 46 near-duplicates with conflicting labels, leaving 3,859 images (Table~\ref{tab:data}).
+We also dropped the Kaggle set of Faria et al.~\cite{faria2023} as an external test, because 426 of its 450 readable images are byte-identical to PotatoCare images.
+A group-aware stratified split gives train (60\%), validation (10\%), \emph{calibration} (15\%; error rates, chart limits, reference embeddings) and \emph{stream pool} (15\%; the held-out test for Layer~1 and the source of all monitoring streams).
+
+\begin{changed}
+\paragraph*{Cross-dataset shift}
+The multi-view dataset of Saif et al.~\cite{saif2026} (Mendeley Data, CC~BY~4.0) has 9,106 images of four Bangladeshi varieties, photographed in daylight on white paper and on a concrete floor with two phones.
+We call our background and phone tests \emph{cross-dataset shift}: the potatoes, the labelling and the camera all change together with the background or phone, so these tests measure a change of source, not one isolated factor.
+Background is not stored, so we label it by clustering border colour (5,481 bright vs.\ 3,625 dark images); the phone comes from the file names (4,686 vs.\ 4,420).
+The labels map to Healthy, Dry Rot, Common Scab and Other Defect, and the set is used only for testing.
+\end{changed}
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{PotatoCare v2 after de-duplication, per split.}
+\label{tab:data}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Class & Train & Val & Calib & Pool & Total \\
+\midrule
+Blackspot Bruising & 465 & 76 & 113 & 116 & 770 \\
+Common Scab & 25 & 5 & 9 & 8 & 47 \\
+Dry Rot & 814 & 132 & 200 & 201 & 1,347 \\
+Healthy & 478 & 87 & 123 & 120 & 808 \\
+Other Defect & 199 & 33 & 51 & 46 & 329 \\
+Soft Rot & 333 & 57 & 84 & 84 & 558 \\
+\midrule
+Total & 2,314 & 390 & 580 & 575 & 3,859 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Method}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/F1_architecture.pdf}
+\caption{\chg{Layered architecture. Layer~1 classifies each tuber; Layer~2 monitors batches of 50 tubers. M0 charts the predicted rate $\hat p_t$, M1 and M2 the corrected rate $\tilde p_t$; M2 adds an input-drift test, a labelled spot-check and a cause. The dashed hexagon is the exploratory camera-health rule.}}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Problem formulation}
+Tubers arrive in batches of $n=50$.
+Batch $t$ has true defect rate $p_t$, and a classifier with rates $\mathrm{TPR}_t$ and $\mathrm{FPR}_t$ gives the predicted rate $\hat p_t$ with
+\begin{equation}
+\mathbb{E}[\hat p_t]=\mathrm{TPR}_t\,p_t+\mathrm{FPR}_t\,(1-p_t).
+\end{equation}
+\emph{Product drift} (label shift) moves $p_t$ and leaves the error rates unchanged.
+\emph{Imaging drift} (covariate shift) moves $\mathrm{TPR}_t$ and $\mathrm{FPR}_t$ even when $p_t$ is constant.
+A chart on $\hat p_t$ cannot separate the two, and the corrected rate $\tilde p_t=(\hat p_t-\mathrm{FPR})/(\mathrm{TPR}-\mathrm{FPR})$ with stale rates is wrong in the same way.
+
+\subsection{Layer 1: per-tuber classifiers}
+Classical models use colour (HSV, CIELAB), texture (GLCM, LBP) and shape features inside an Otsu mask: a majority-class floor, logistic regression (LR), an RBF support vector machine (SVM), a random forest (RF) and $k$-nearest neighbours ($k$-NN), with balanced class weights and grid search on macro-F1 over five group-aware folds.
+A four-block CNN is trained from scratch, and an ImageNet MobileNetV2~\cite{sandler2018} is fine-tuned in two stages (head, then the top five blocks) with augmentation, three seeds (two without augmentation) and temperature scaling.
+A hybrid classifies frozen MobileNetV2 embeddings with an SVM.
+Each model is also run on five corruptions at three severities~\cite{hendrycks2019} and on the two cross-dataset domains, and all predictions are cached.
+
+\subsection{Layer 2: streams and monitors}
+A stream has 300 batches with in-control rate $p_0=0.10$.
+At $\tau\sim\mathcal{U}\{50,\dots,150\}$ a product drift starts ($+5$, $+10$ or $+20$ points, or a ramp to $+10$ over 50 batches) and/or the images switch to a shifted domain; in \emph{image-first} streams the product drift follows 50 batches later.
+Labels are drawn with probability $p_t$ and images are re-sampled from cached real predictions; all monitors see the same 500 streams per scenario.
+
+\textbf{M0} charts $\hat p_t$, \textbf{M1} charts $\tilde p_t$ with calibration-split rates~\cite{forman2008}, and the \textbf{oracle} charts the true batch rate, which a factory cannot observe.
+\textbf{M2}, planned before the experiments, adds an input-drift test: MobileNetV2 embeddings are reduced to 32 PCA dimensions and 128 random Fourier features, and a kernel two-sample distance (MMD)~\cite{gretton2012} compares the last four batches with a \emph{label-aware} reference, re-weighted by the corrected rate so that pure product drift does not fire the test.
+An input alarm triggers a spot-check of $k=50$ labelled tubers that re-estimates TPR and FPR (at least five per class, otherwise inconclusive); the alarm is called \emph{both} if the recomputed rate is off target and \emph{imaging} otherwise.
+A rate alarm without an input alarm is called \emph{product}.
+
+\begin{changed}
+\paragraph*{Exploratory camera-health rule}
+After the first results we added one rule: if a spot-check of $k=100$ tubers finds $\mathrm{TPR}-\mathrm{FPR}<0.5$, the camera is declared unreliable and product alarms are paused until a later check restores it.
+We test it again on three corruptions not used to design it (motion blur, contrast, JPEG).
+
+\paragraph*{Labels-only chart}
+As a simple baseline, $m\in\{2,5,10\}$ tubers per batch are labelled by hand and their defect proportion is charted, with no classifier.
+It cannot be fooled by the camera, but it sees only $m$ tubers.
+\end{changed}
+
+\paragraph*{Fair calibration}
+Every monitor is an EWMA chart ($\lambda=0.2$)~\cite{montgomery2019} whose limits are set by simulation on the calibration split so that the in-control average run length (ARL$_0$) is 200 batches; M2 splits this budget between its rate chart and its input test (ARL 400 each).
+The achieved ARL$_0$ was 199.8--200.5.
+
+\paragraph*{Metrics}
+\chg{We report three outcomes: false product alarms per 100 batches while no product drift is active; the share of defect rises missed within 100 batches; and the conditional expected delay (CED) in batches.}
+\begin{changed}
+For cause attribution, the true cause of each event depends only on the scenario: product, imaging, or both when the drifts start together; after an image-first change, the later product change is scored as \emph{both}.
+A \emph{both} alarm without imaging drift counts as a false imaging alarm.
+These two corrections to our P4 scoring lowered the attribution scores reported below.
+We also report how many tubers each monitor needs labelled per 100 batches.
+\end{changed}
+
+\section{Results}
+\subsection{Layer 1: the classifiers}
+Table~\ref{tab:layer1} compares the classifiers on the held-out stream pool.
+\begin{changed}
+MobileNetV2 without augmentation had the best test macro-F1 (0.925 $\pm$ 0.020, two seeds), and with augmentation reached 0.913 $\pm$ 0.021 (three seeds); the difference was not significant (McNemar $p=0.17$).
+Frozen embeddings with an SVM (0.887) came third.
+\end{changed}
+The best classical model was an RBF SVM on colour and texture (test 0.724); MobileNetV2 was right on 55 pool images that the SVM got wrong and wrong on 11 that it got right (McNemar $p<0.001$).
+Adding shape and HOG features lowered every classical model.
+The CNN from scratch was weak and unstable (0.596 $\pm$ 0.100).
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Layer 1 on the held-out pool. Deep models: mean $\pm$ std over seeds; classical: CV over five group-aware folds. FPR: false-positive rate on healthy tubers.}
+\label{tab:layer1}
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+& CV & Test & Blur-3 & \chg{FPR} & \chg{FPR} \\
+Model & F1 & F1 & F1 & \chg{backgr.} & \chg{phone} \\
+\midrule
+LR & .638 & .553 & .364 & .971 & .912 \\
+$k$-NN & .568 & .585 & .435 & .902 & .972 \\
+RF, col.+tex. & .741 & .710 & .415 & .859 & .890 \\
+SVM, col.+tex. & .759 & .724 & .189 & .835 & .950 \\
+CNN (scratch) & -- & .596$\pm$.100 & .395 & .518$\pm$.355 & .696 \\
+MobileNetV2 & -- & .913$\pm$.021 & .287 & .835 & .637 \\
+\chg{MobileNetV2, no aug.} & -- & \chg{\textbf{.925}$\pm$.020} & \chg{.379} & .885 & .666 \\
+Emb.\ + SVM & .875 & .887 & .257 & .989 & .994 \\
+\bottomrule
+\end{tabular}\\[2pt]
+\footnotesize F1: six-class macro-F1. CPU time per tuber: 32--112\,ms; MobileNetV2 is 9.2\,MB.
+\end{table}
+
+\begin{changed}
+Clean accuracy did not predict robustness (Fig.~\ref{fig:blur}).
+For the seed whose predictions feed the streams, blur raised MobileNetV2's FPR from 0.01 to 0.87 while the CNN's stayed at 0.01, and brightness raised the SVM's FPR to 0.44.
+Training without augmentation was \emph{more} robust to blur (F1 0.379 vs.\ 0.287).
+Both cross-dataset shifts hurt every model. For the stream seed, the FPR on the concrete background was 0.79 (MobileNetV2), 0.83 (SVM) and 0.92 (CNN), and on the second phone 0.59, 0.95 and 0.69. Table~\ref{tab:layer1} gives seed means instead; the CNN's mean background FPR (0.52) is lower because its three seeds differ widely ($\pm$0.36).
+\end{changed}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/F1_blur_brightness.pdf}
+\caption{\chg{Six-class macro-F1 and FPR on healthy tubers against corruption severity, for blur and brightness.}}
+\label{fig:blur}
+\end{figure}
+
+\subsection{False alarms}
+\begin{table*}[t]
+\centering\footnotesize
+\caption{Monitoring with MobileNetV2 (EWMA, ARL$_0$ = 200, 500 streams per row).}
+\label{tab:main}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+& Scenario & M0 = M1 & M2 (planned) & M2 + rule$^\dagger$ & \chg{Labels only, $m=10$} & Oracle (not usable) \\
+\midrule
+False product alarms & No drift & 1.18 & 0.94 & 0.55 & \chg{0.48} & 0.53 \\
+per 100 batches & Brightness-3 & 1.68 & 3.14 & 2.14 & \chg{0.47} & 0.52 \\
+& Gaussian blur-3 & 66.34 & 32.42 & 0.56 & \chg{0.49} & 0.52 \\
+& Cross-dataset: background & 67.87 & 33.26 & 0.61 & \chg{0.50} & 0.53 \\
+& Cross-dataset: phone & 67.24 & 28.29 & 0.81 & \chg{0.46} & 0.52 \\
+\midrule
+Delay (batches), & $+5$ points & 4.1 & 8.0 & 7.7 & \chg{18.3} & 5.3 \\
+healthy camera & $+10$ points & 1.3 & 2.2 & 2.2 & \chg{6.4} & 1.7 \\
+& $+20$ points & 0.3 & 0.6 & 0.6 & \chg{2.2} & 0.5 \\
+& ramp to $+10$ & 13.7 & 19.2 & 20.1 & \chg{26.0} & 16.8 \\
+\bottomrule
+\end{tabular}\\[2pt]
+\footnotesize $^\dagger$Exploratory rule ($k=100$): product alarms are paused when a spot-check shows TPR $-$ FPR $<$ 0.5. M0, M1, M2 and the oracle missed no rise with a healthy camera.
+\chg{M0 and M1 are identical because the calibration split gave TPR 1.00 and FPR 0.00, so the correction changes nothing. That FPR comes from only 123 healthy calibration images (one-sided 95\% upper bound 2.4\%); on the stream pool it was 0.01, which is why M0 exceeds its target of 0.5 false alarms.}
+\end{table*}
+
+With a healthy camera every monitor stayed near its in-control target, except M0 and M1 (1.18 per 100 batches; Table~\ref{tab:main}).
+Under blur and the two cross-dataset shifts, M0 and M1 raised 66--68 false product alarms per 100 batches, an alarm in two of every three batches; brightness barely moved MobileNetV2 and was harmless.
+With the SVM, brightness was harmful as well (61.0), and with the CNN blur was nearly harmless (9.1), so whether a change is dangerous depends on the classifier.
+The planned M2 halved the false alarms (28--33), the camera-health rule brought them to 0.56--0.81, and the labels-only chart stayed at 0.46--0.50 for every change.
+
+\begin{changed}
+\paragraph*{Why M2's alarms are hard to trust}
+M2's cause attribution was good while the classifier still worked: under pure product drift its macro-F1 was 0.86 (+10 points) and 0.93 (+20 points), and a harmless brightness change was called \emph{imaging} with F1 0.96.
+Under harmful shift the spot-check showed that the classifier no longer separated the classes, the corrected rate became noise, and the imaging attribution F1 fell to 0.00--0.01.
+Over all events, M2 called only 24\% of the real imaging changes \emph{imaging}, 60\% \emph{both} and 17\% \emph{product}.
+We report two scores (Table~\ref{tab:attr}): the macro-F1 averaged over scenarios (0.47) and the macro-F1 of the pooled counts (0.32).
+They differ because a scenario with one true cause scores well when the monitor is right on that cause, whereas the pooled counts also charge every wrong \emph{both} alarm to the other classes.
+In the ablation, the spot-check carried most of the benefit (8.4 false alarms per 100 batches without the camera rule, 15.1 without the spot-check), a 20-tuber check was nearly useless (14.6), and the label-aware reference raised attribution under pure product drift from 0.78 to 0.86 (Tier~A, +10 points).
+\end{changed}
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{\chg{Cause attribution of M2 over all Tier~B events (EWMA).}}
+\label{tab:attr}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{Macro-F1} & \multicolumn{2}{c}{Imaging changes called} \\
+Monitor & per scenario & pooled & imaging & both \\
+\midrule
+\chg{M2 (planned)} & \chg{0.47} & \chg{0.32} & \chg{24\%} & \chg{60\%} \\
+\chg{M2 + rule} & \chg{0.33} & \chg{0.30} & \chg{80\%} & \chg{3\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Missed defects}
+\begin{changed}
+The camera-health rule removes false alarms by not watching the product.
+After a harmful image change it paused product monitoring in 99\% of the remaining batches.
+It then missed 72--81\% of defect rises that started together with the image change and 95--100\% when the image changed first (Fig.~\ref{fig:main}b).
+M0 and M2 missed none, but only because they were already alarming; the labels-only chart missed 0.1\% or fewer.
+
+The rule did not transfer to changes not used to design it (Table~\ref{tab:holdout}).
+Contrast was harmless for MobileNetV2 and motion blur was mild.
+JPEG compression was harmful (61 false alarms for M0), but the spot-check never found $\mathrm{TPR}-\mathrm{FPR}<0.5$, so the rule never paused, and M2 with the rule ($k=100$) still raised 10.4 false alarms per 100 batches.
+\end{changed}
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{\chg{Hold-out corruptions (severity 3, MobileNetV2): false product alarms per 100 batches and share of batches with product monitoring paused.}}
+\label{tab:holdout}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Change & M0 & M2 & M2 + rule & Oracle & Paused \\
+\midrule
+\chg{Contrast} & \chg{1.30} & \chg{2.02} & \chg{1.27} & \chg{0.50} & \chg{0.0\%} \\
+\chg{Motion blur} & \chg{5.80} & \chg{5.49} & \chg{3.66} & \chg{0.53} & \chg{0.6\%} \\
+\chg{JPEG} & \chg{61.08} & \chg{19.92} & \chg{10.39} & \chg{0.52} & \chg{0.0\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/F_main_tradeoff.pdf}
+\caption{\chg{The main trade-off (MobileNetV2, EWMA). (a) False product alarms under a harmful image change (mean of blur and the two cross-dataset shifts; log scale). (b) Defect rises missed when the rise starts with the image change (solid) or 50 batches after it (hatched). (c) Delay on a +10-point rise with a healthy camera. M0 misses nothing only because it alarms in most batches. The oracle needs the true defect rate, which a factory cannot observe.}}
+\label{fig:main}
+\end{figure*}
+
+\subsection{Delay and labelling cost}
+\begin{changed}
+With a healthy camera, M0 found a +10-point rise after 1.3 batches, M2 after 2.2 and the oracle after 1.7 (Table~\ref{tab:main}).
+The labels-only chart was slower: 6.4 batches with ten labelled tubers per batch and 10.5 with five.
+Its labelling budget was similar to M2's: M2 labelled 388 tubers per 100 batches in its spot-checks, and the camera-health rule 868, against 500--1,000 for the labels-only chart.
+Fig.~\ref{fig:streams} shows one stream where M2 fails (brightness) and one where the rule works but stops watching the product (blur).
+\end{changed}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/F3_example_streams.pdf}
+\caption{\chg{Two streams with an image change followed by a +10-point defect rise. (a) Brightness: M2 raises more false alarms than M0 before the real change (10 vs.\ 4). (b) Blur: M0 alarms in every batch; the camera-health rule calls the change \emph{imaging} and pauses product monitoring, so the later rise is not reported.}}
+\label{fig:streams}
+\end{figure*}
+
+\section{Discussion and Limitations}
+\begin{changed}
+No drift test on unlabelled images solved the problem: when the classifier stops working, its own outputs cannot say how many potatoes are defective.
+A few labelled tubers can, but slowly; a practical design is to keep the fast classifier chart and add a small labelled sample per batch as a safety net, instead of switching product monitoring off.
+\end{changed}
+Our streams are re-sampled from public images rather than recorded on a conveyor, and product drift is modelled as pure label shift.
+PotatoCare is small (3,859 images; 47 Common Scab images, 8 in the pool), so per-class results for rare classes are unreliable.
+\chg{The cross-dataset shifts change the source as well as the camera, and the background labels come from clustering image borders, which the padding bands of that dataset can affect.}
+\chg{The camera-health rule was designed after seeing the results and did not transfer to JPEG.}
+\chg{The monitoring results use the predictions of one MobileNetV2 seed; repeating the main table with all three seeds is left for future work.}
+
+\section{Conclusion}
+\chg{When a potato line's images change but the potatoes do not, a defect-rate chart built on a vision classifier raises false alarms in about two thirds of batches. A shift-aware monitor halves them, and pausing product monitoring removes them but misses most real defect rises. A small hand-labelled sample per batch avoids both errors at the cost of slower detection, so we recommend it as a safety net next to the classifier chart.}
+
+\section*{Code and data}
+\ifblind
+\chg{Code, splits and results are public; the link is removed for double-blind review.}
+\else
+\chg{Code, splits and results: \url{https://github.com/engAmjaadtec/potato-shift-monitor}.}
+\fi
+
+\section*{AI Use Statement}
+% TO BE WRITTEN BY THE AUTHORS IN THEIR OWN WORDS (instructor's rule). It must be complete. Facts to cover:
+%  - Claude (Anthropic) was used to plan the work and the experiments;
+%  - it wrote and tested large parts of the code (data preparation, classifiers, monitors, simulator, tables, figures);
+%  - it drafted text from the proposal and revised the paper after the P4 comments;
+%  - it searched and checked references and DOIs;
+%  - what the authors did themselves: ran / checked the experiments, checked every number, claim and reference, read the cited papers.
+{\color{red}[AI use statement: to be written by the authors in their own words.]}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs_p5}
+
+\end{document}
