@@ -55,7 +55,8 @@ def main():
     ap.add_argument("--synthetic", action="store_true", help="fake cache with known error rates (self-test)")
     ap.add_argument("--classifiers", default=None, help="override the tier's classifier list, e.g. svm_rbf,rf")
     ap.add_argument("--jmin_only", action="store_true", help="run only the post-hoc M2 variants with the TPR-FPR rule (separate folder)")
-    ap.add_argument("--suffix", default="v2", help="results sub-folder suffix; v2 = corrected attribution metrics (P5 revision)")
+    ap.add_argument("--suffix", default="v2", help="results sub-folder suffix; v2 = corrected attribution metrics (P5 revision), v3 = v2 + 95% CIs")
+    ap.add_argument("--timings", default=None, help="run only these timings, e.g. in_control,imaging_only,product_only")
     args = ap.parse_args()
     cfg = load_config(args.config, quick=args.quick or None)
     mc = cfg["monitor"]
@@ -77,6 +78,9 @@ def main():
         if args.classifiers:
             classifiers = args.classifiers.split(",")
     scenarios = valid_scenarios(products, ["none"] + imaging, cfg["grid"]["timing"])
+    if args.timings:
+        keep = set(args.timings.split(","))
+        scenarios = [s for s in scenarios if s.timing in keep]
     log(f"tier {args.tier}: {len(scenarios)} scenarios x {len(classifiers)} classifiers, {mc['replicates']} streams each")
 
     pools_by_clf, cal_by_clf = {}, {}

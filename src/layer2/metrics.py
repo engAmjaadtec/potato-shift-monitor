@@ -32,6 +32,9 @@ def evaluate(causes: np.ndarray, est: np.ndarray, st: Streams, max_delay: int, a
     # or an imaging claim while no imaging drift is active
     off_p = ~prod_on
     out["false_product_per100"] = 100 * (claims_prod & off_p).sum() / max(off_p.sum(), 1)
+    # 95% CI: resample whole streams (the 500 streams are independent; batches inside a stream are not)
+    out["false_product_ci_low"], out["false_product_ci_high"] = _ratio_boot_ci(
+        100 * (claims_prod & off_p).sum(1), off_p.sum(1))
     # an "imaging" or a "both" claim made while no imaging drift is active is a false imaging alarm
     false_img = claims_img & ~img_on
     out["false_imaging_per100"] = 100 * false_img.sum() / max((~img_on).sum(), 1)
@@ -48,6 +51,8 @@ def evaluate(causes: np.ndarray, est: np.ndarray, st: Streams, max_delay: int, a
         out["ced_batches"] = float(delay[det].mean()) if det.any() else np.nan
         out["ced_ci_low"], out["ced_ci_high"] = _boot_ci(delay[det])
         out["missed_rate"] = float(1 - det.mean())
+        out["n_product_events"] = int(has_p.sum())
+        out["missed_ci_low"], out["missed_ci_high"] = wilson_ci(int((~det).sum()), int(has_p.sum()))
         out["ced_tubers"] = out["ced_batches"] * st.n if det.any() else np.nan
     # prevalence error
     true_frac = st.y.mean(2)
@@ -111,3 +116,24 @@ def _boot_ci(x: np.ndarray, B: int = 1000, seed: int = 0):
     rng = np.random.default_rng(seed)
     means = x[rng.integers(0, len(x), (B, len(x)))].mean(1)
     return float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
+
+
+def _ratio_boot_ci(num: np.ndarray, den: np.ndarray, B: int = 1000, seed: int = 0):
+    """Percentile CI of sum(num) / sum(den) when whole streams (rows) are resampled."""
+    if len(num) < 2 or den.sum() == 0:
+        return np.nan, np.nan
+    rng = np.random.default_rng(seed)
+    i = rng.integers(0, len(num), (B, len(num)))
+    r = num[i].sum(1) / np.maximum(den[i].sum(1), 1)
+    return float(np.percentile(r, 2.5)), float(np.percentile(r, 97.5))
+
+
+def wilson_ci(k: int, n: int, z: float = 1.959964):
+    """Wilson score interval for a proportion k / n."""
+    if n == 0:
+        return np.nan, np.nan
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return float(max(0.0, c - h)), float(min(1.0, c + h))

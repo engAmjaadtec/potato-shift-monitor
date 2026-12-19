@@ -31,3 +31,18 @@ def test_both_claim_without_imaging_drift_is_a_false_imaging_alarm():
     c[:, 30] = BOTH
     r = evaluate(c, np.zeros((2, 200)), st, 100, False)
     assert r["false_imaging_per100"] > 0
+
+
+def test_confidence_intervals_contain_the_estimate():
+    from src.layer2.metrics import wilson_ci
+
+    rng = np.random.default_rng(1)
+    R, T = 200, 300
+    st = Streams(np.zeros((R, T, 5), int), np.zeros((R, T, 5), int), np.zeros((R, T), int), np.full((R, T), 0.1),
+                 np.full(R, 150), np.full(R, 10**9))
+    c = np.where(rng.random((R, T)) < 0.02, PRODUCT, NONE).astype(np.int8)
+    out = evaluate(c, np.zeros((R, T)), st, 100, False)
+    assert out["false_product_ci_low"] <= out["false_product_per100"] <= out["false_product_ci_high"]
+    assert out["missed_ci_low"] <= out["missed_rate"] <= out["missed_ci_high"]
+    lo, hi = wilson_ci(0, 500)
+    assert lo < 1e-12 and 0 < hi < 0.01
