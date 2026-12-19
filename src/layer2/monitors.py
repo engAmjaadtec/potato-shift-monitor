@@ -231,12 +231,15 @@ class M2Config:
         return tag if self.jmin <= 0 else tag[:-1] + f",J>={self.jmin}]"
 
 
-def run_m2(cfgm: M2Config, cal: Calibration, streams: Streams, pools: tuple[Pool, Pool | None], feats: np.ndarray, pred: np.ndarray, W: int, seed: int = 0):
+def run_m2(cfgm: M2Config, cal: Calibration, streams: Streams, pools: tuple[Pool, Pool | None], feats: np.ndarray, pred: np.ndarray, W: int, seed: int = 0,
+           info: dict | None = None):
     """Vectorised over replicates, sequential over batches.
 
     feats (R, T, F): per-batch sum of phi (mmd) or of confidence one-hots (ks).
     pred  (R, T, n): classifier decisions per tuber.
     Returns causes (R, T) int8, rate estimate (R, T), inconclusive spot-checks count.
+    If ``info`` is a dict it receives: n_spotchecks (all spot-checks, conclusive or not) and
+    suspended (R, T) bool, True where product alarms are switched off by the camera-health rule.
     """
     rng = np.random.default_rng(seed + 7)
     R, T, n = pred.shape
@@ -258,6 +261,8 @@ def run_m2(cfgm: M2Config, cal: Calibration, streams: Streams, pools: tuple[Pool
     causes = np.zeros((R, T), np.int8)
     est = np.zeros((R, T), np.float32)
     inconclusive = 0
+    n_checks = 0
+    susp_mask = np.zeros((R, T), bool)
     both_limit = 3 * cal.rate_sd_batch / np.sqrt(W)  # pre-registered rule for "both"
     phat_all = pred.mean(2)
     for t in range(T):
@@ -282,6 +287,7 @@ def run_m2(cfgm: M2Config, cal: Calibration, streams: Streams, pools: tuple[Pool
             cause = IMAGING
             phw = ring_ph[r].mean()
             if cfgm.k > 0:
+                n_checks += 1
                 dom = streams.dom[r, t]
                 pool = pools[dom] if pools[dom] is not None else pools[0]
                 ys = rng.random(cfgm.k) < streams.p_true[r, t]
@@ -309,4 +315,22 @@ def run_m2(cfgm: M2Config, cal: Calibration, streams: Streams, pools: tuple[Pool
         prod = rate_alarm & ~input_alarm & ~suspended
         causes[prod, t] = PRODUCT
         z = np.where(prod | (rate_alarm & suspended), chart.c, z)
+        susp_mask[:, t] = suspended
+    if info is not None:
+        info["n_spotchecks"] = n_checks
+        info["suspended"] = susp_mask
     return causes, est, inconclusive
+
+
+# ------------------------------------------------------------------ labelled-only baseline
+def calibrate_label_chart(m: int, p0: float, kind: str, lam: float, target: float, R: int, L: int, seed: int = 0):
+    """Chart on the defect proportion of m hand-labelled tubers per batch (no classifier at all)."""
+    rng = np.random.default_rng(seed + 31)
+    x_ic = rng.binomial(m, p0, (R, L)) / m
+    return calibrate_chart(x_ic, kind, lam, target)
+
+
+def run_label_only(chart: Chart, y: np.ndarray, m: int) -> tuple[np.ndarray, np.ndarray]:
+    """y (R, T, n) true labels; the first m tubers of every batch are labelled by hand."""
+    x = y[:, :, :m].mean(2)
+    return chart.run(x), x

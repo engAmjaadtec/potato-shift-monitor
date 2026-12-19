@@ -76,10 +76,12 @@ monitor:
   calib_length: 3000              # batches per in-control stream (run length is censored here)
   replicates: 500
   max_delay: 100                  # "missed" if no alarm within this many batches after a change
+  label_only_m: [2, 5, 10]        # labelled-only baseline: hand-labelled tubers per batch
 
 grid:
   product: [none, step5, step10, step20, ramp10]
   imaging_main: [none, brightness-3, gaussian_blur-3, natural_background, natural_device]
+  imaging_holdout: [none, motion_blur-3, contrast-3, jpeg-3]   # not used to design the camera-health rule
   timing: [product_only, imaging_only, imaging_then_product, simultaneous]
   classifiers: [mobilenetv2, cnn_scratch, best_classical]
   charts: [ewma, shewhart]
@@ -87,6 +89,7 @@ grid:
     A: {classifiers: [mobilenetv2], product: [none, step10], imaging: imaging_main}
     B: {classifiers: [mobilenetv2, cnn_scratch, best_classical], product: [none, step5, step10, step20, ramp10], imaging: imaging_main}
     C: {classifiers: [mobilenetv2], product: [none, step10], imaging: all}
+    D: {classifiers: [mobilenetv2], product: [none, step5, step10, step20, ramp10], imaging: imaging_holdout}
 
 quick_overrides:
   replicates: 20

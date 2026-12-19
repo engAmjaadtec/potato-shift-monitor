@@ -32,7 +32,8 @@ def evaluate(causes: np.ndarray, est: np.ndarray, st: Streams, max_delay: int, a
     # or an imaging claim while no imaging drift is active
     off_p = ~prod_on
     out["false_product_per100"] = 100 * (claims_prod & off_p).sum() / max(off_p.sum(), 1)
-    false_img = (causes == IMAGING) & ~img_on
+    # an "imaging" or a "both" claim made while no imaging drift is active is a false imaging alarm
+    false_img = claims_img & ~img_on
     out["false_imaging_per100"] = 100 * false_img.sum() / max((~img_on).sum(), 1)
     out["false_any_per100"] = 100 * ((claims_prod & off_p) | false_img).sum() / R / T
     in_ctrl = off_p & ~img_on
@@ -55,28 +56,29 @@ def evaluate(causes: np.ndarray, est: np.ndarray, st: Streams, max_delay: int, a
     out["mae_all_pp"] = 100 * float(np.abs(est - true_frac).mean())
     out["mae_post_pp"] = 100 * float(np.abs(est - true_frac)[post].mean())
 
-    # cause attribution: first alarm after the first change (and, for imaging-then-product, after tau_p)
+    # cause attribution. The true cause of an event depends only on the scenario, never on earlier alarms:
+    #   event 1 starts at the first change t1 = min(tau_p, tau_i); its truth is the drift active at t1
+    #   (product, imaging, or both when they start together). For imaging-then-product streams event 1
+    #   ends when the product change starts, so one alarm is never scored twice.
+    #   event 2 (imaging-then-product only) starts at tau_p; both drifts are then active, so its truth is "both".
+    # The claimed cause is the first alarm of any kind inside the event's window (none if there is no alarm
+    # within max_delay batches).
     events = []  # (truth, claimed)
     any_alarm = causes != NONE
     t1 = np.minimum(st.tau_p, st.tau_i)
-    has1 = t1 < NEVER
-    if has1.any():
-        f = _first_at_or_after(any_alarm[has1], t1[has1])
-        rows = np.flatnonzero(has1)
-        for r, a in zip(rows, f):
-            if a < 0 or a - t1[r] > max_delay:
-                truth = _truth(st, r, t1[r])
-                events.append((truth, NONE))
-                continue
-            events.append((_truth(st, r, a), int(causes[r, a])))
     two = (st.tau_i < st.tau_p) & (st.tau_p < NEVER)
-    if two.any():
-        f = _first_at_or_after(claims_prod[two] | (causes[two] == IMAGING), st.tau_p[two])
-        for r, a in zip(np.flatnonzero(two), f):
-            flagged = ((causes[r, st.tau_i[r] : st.tau_p[r]] == IMAGING) | (causes[r, st.tau_i[r] : st.tau_p[r]] == BOTH)).any()
-            truth = PRODUCT if flagged else BOTH
-            claimed = NONE if (a < 0 or a - st.tau_p[r] > max_delay) else int(causes[r, a])
-            events.append((truth, claimed))
+    for r in np.flatnonzero(t1 < NEVER):
+        start = int(t1[r])
+        end = min(int(st.tau_p[r]) if two[r] else T, start + max_delay + 1)
+        hit = np.flatnonzero(any_alarm[r, start:end])
+        claimed = int(causes[r, start + hit[0]]) if hit.size else NONE
+        events.append((_truth(st, r, start), claimed))
+    for r in np.flatnonzero(two):
+        start = int(st.tau_p[r])
+        end = min(T, start + max_delay + 1)
+        hit = np.flatnonzero(any_alarm[r, start:end])
+        claimed = int(causes[r, start + hit[0]]) if hit.size else NONE
+        events.append((BOTH, claimed))
     if events:
         ev = np.array(events)
         alarmed = ev[:, 1] != NONE
