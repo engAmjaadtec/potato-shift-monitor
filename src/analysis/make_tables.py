@@ -145,8 +145,9 @@ def fig_f2(res: Path, figs: Path):
 
 
 # ------------------------------------------------------------------ Layer 2
-def load_grid(res: Path, tier: str) -> pd.DataFrame:
-    parts = [res / f"grid_{tier}.csv", res / f"grid_{tier}_jmin.csv"]
+def load_grid(res: Path, tier: str, suffix: str = "") -> pd.DataFrame:
+    sfx = f"_{suffix}" if suffix else ""
+    parts = [res / f"grid_{tier}{sfx}.csv", res / f"grid_{tier}_jmin{sfx}.csv"]
     dfs = [pd.read_csv(p) for p in parts if p.exists()]
     return pd.concat(dfs, ignore_index=True) if dfs else pd.DataFrame()
 
@@ -333,6 +334,7 @@ def main():
     ap.add_argument("--config", default=None)
     ap.add_argument("--tier", default="A")
     ap.add_argument("--classifier", default="mobilenetv2")
+    ap.add_argument("--suffix", default="v2", help="grid version; v2 = corrected attribution metrics (P5 revision)")
     args = ap.parse_args()
     cfg = load_config(args.config)
     res = Path(cfg["paths"]["results"])
@@ -343,7 +345,7 @@ def main():
     table_cost(res, out)
     table_ablation_features(res, out)
     fig_f2(res, figs)
-    g = load_grid(res, args.tier)
+    g = load_grid(res, args.tier, args.suffix)
     if not g.empty:
         table_t3(g, out, args.classifier, "ewma", main_m2, "T3_main_ewma", compact=True)
         table_t3(g, out, args.classifier, "ewma", main_m2, "T3_full_ewma")
