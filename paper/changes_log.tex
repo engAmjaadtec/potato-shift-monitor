@@ -1,0 +1,37 @@
+% Change log for the P5 package: one row per item of the instructor's comments on P4.
+% Status: Pending / In progress / Done. Fill "What we changed" and "Where" as each item is finished.
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs,tabularx,xcolor}
+\newcommand{\pending}{\textcolor{red}{Pending}}
+\newcommand{\done}{\textcolor{blue}{Done}}
+\begin{document}
+\section*{Response to the comments on P4}
+Changes in the paper are shown in \textcolor{blue}{blue}.
+
+\small
+\begin{tabularx}{\textwidth}{@{}lXXll@{}}
+\toprule
+No. & Comment & What we changed & Where & Status \\
+\midrule
+1 & One correct P5 package (paper, LaTeX folder, slides, working links); start from the GitHub version; add the architecture figure and missed-detection rates & & & \pending \\
+2 & Report both cause-attribution scores (0.597 average over scenarios, about 0.51 from the counts) and explain the difference; M2 reports 24\% of imaging changes as imaging and 60\% as both & & & \pending \\
+3 & Explain under Table 5 why M0 and M1 are the same (calibration TPR 1.00, FPR 0.00); the FPR comes from only 123 healthy images & & & \pending \\
+4 & Call the background and phone tests ``cross-dataset shift'' & & & \pending \\
+5 & Show the cost of the camera-health rule (misses 76--80\% of simultaneous defect rises, 97--100\% when the image changes first) & & & \pending \\
+6 & Details: MODERN also localises faults (Table 1); augmentation and blur (0.379 vs 0.287); embeddings+SVM is not second; CNN FPR 0.92 vs 0.518; licence of the multi-view dataset & & & \pending \\
+7 & Correct \texttt{src/layer2/metrics.py} (truth must depend only on the scenario; a wrong ``both'' alarm is a false imaging alarm) and rerun the monitoring & & & \pending \\
+8 & Test the camera-health rule on motion blur, contrast and JPEG; report how often it switches off product monitoring and how many defect rises it misses & & & \pending \\
+9 & Labelled potatoes per 100 batches for M2; compare with a chart that uses only the labelled checks & & & \pending \\
+-- & Optional: main table with the three MobileNetV2 seeds, or state it as a limitation & & & \pending \\
+10 & Main lesson at the end of the introduction & & & \pending \\
+11 & Results in three parts: false alarms, missed defects, delay & & & \pending \\
+12 & Figure 1 larger, blur and brightness only & & & \pending \\
+13 & Figure 3: add a blur example next to brightness & & & \pending \\
+14 & One main figure comparing M0, M2, the camera rule and the oracle on false alarms and missed defects; the oracle is not usable in a factory & & & \pending \\
+15 & ``Planned before the experiments'' instead of ``pre-registered''; remove ``That design hides a trap'' and the 10,117-image sentence & & & \pending \\
+16 & 20--25 references, mostly 2023--2026; remove leaf papers; read arXiv 2412.12910 and 2407.21748; check every DOI & & & \pending \\
+Rules & Abstract $\le$ 200 words; one idea per sentence; abbreviations defined; same numbers in paper, slides and GitHub; AI-use statement in our own words & & & \pending \\
+\bottomrule
+\end{tabularx}
+\end{document}
