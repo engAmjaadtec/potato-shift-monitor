@@ -1,7 +1,7 @@
 # When the Camera Drifts, Not the Potatoes
 
 Shift-aware quality-drift monitoring for vision-based tuber inspection (MEAI 502, Effat University).
-Sarah Alzahrani · Amjaad Afana
+Amjaad Afana · Sarah Alzahrani
 
 A lot-level defect-rate chart built on a vision classifier watches the classifier, not the potatoes.
 This repository tests whether a shift-aware monitor (M2) can tell a real product-quality drift
@@ -11,6 +11,8 @@ misclassification-corrected chart (M1), a chart on a few hand-labelled tubers pe
 **Main lesson.** A change in the images can give false alarms about the potatoes. Pausing the monitor when the
 camera looks unreliable removes these alarms but misses most real defect rises. A small hand-labelled sample per
 batch avoids both errors but is about three times slower.
+
+Slides: https://engamjaadtec.github.io/potato-shift-monitor/slides.html (arrow keys to move, F for full screen) · Paper: https://engamjaadtec.github.io/potato-shift-monitor/paper.pdf
 
 ## Main results (EWMA, MobileNetV2, ARL0 = 200, 500 streams per row)
 

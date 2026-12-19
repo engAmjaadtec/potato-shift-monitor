@@ -64,7 +64,7 @@ def main():
     page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>When the Camera Drifts, Not the Potatoes</title><style>{CSS}</style></head><body>
 <h1>When the Camera Drifts, Not the Potatoes</h1>
-<p class="sub">Shift-aware quality-drift monitoring for vision-based tuber inspection · Sarah Alzahrani &amp; Amjaad Afana · MEAI 502, Effat University</p>
+<p class="sub">Shift-aware quality-drift monitoring for vision-based tuber inspection · Amjaad Afana &amp; Sarah Alzahrani · MEAI 502, Effat University</p>
 <div class="links">{''.join(links)}</div>
 <h2>Problem</h2>
 <p>A defect-rate chart on a potato line watches a classifier, not the potatoes. When lighting, blur, background or the camera change,

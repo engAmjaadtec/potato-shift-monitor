@@ -1,6 +1,9 @@
 Paper: When the Camera Drifts, Not the Potatoes: Shift-Aware Quality-Drift Monitoring for Vision-Based Tuber Inspection
-Authors: Sarah Alzahrani and Amjaad Afana
+Authors: Amjaad Afana and Sarah Alzahrani
 
+Slides (open in any browser, with animations): https://engamjaadtec.github.io/potato-shift-monitor/slides.html
+Slides (PDF): https://engamjaadtec.github.io/potato-shift-monitor/slides.pdf
+Paper (PDF): https://engamjaadtec.github.io/potato-shift-monitor/paper.pdf
 GitHub repository: https://github.com/engAmjaadtec/potato-shift-monitor
 Project website (GitHub Pages): https://engamjaadtec.github.io/potato-shift-monitor/
 Paper sources in the repository: https://github.com/engAmjaadtec/potato-shift-monitor/tree/main/paper

@@ -175,7 +175,7 @@ S["cover"] = f'''<section id="cover" class="dark" data-transition="magic">
 <p class="eyebrow rise" style="--i:0">Vision-based potato inspection</p>
 <h1 class="rise" style="--i:1;width:1240px">When the camera drifts, not the potatoes</h1>
 <p class="lead rise" style="--i:2;width:1150px">How to stop false alarms from wasting good potatoes, without missing real rot.</p>
-<p class="small rise" style="--i:3">Sarah Alzahrani · Amjaad Afana</p>
+<p class="small rise" style="--i:3">Amjaad Afana · Sarah Alzahrani</p>
 {belt(128, 780, 1664)}
 {camera(1420, 520)}
 <aside>Opening: every potato line that uses a camera trusts what the camera sees. Our project asks what happens to the factory when the camera, not the potatoes, changes, and how to keep both waste and cost down.</aside>
@@ -371,7 +371,7 @@ S["thanks"] = f'''<section id="thanks" class="dark">
 <h1 class="rise" style="--i:0">Thank you</h1>
 <p class="lead rise" style="--i:1;width:1500px">A change in the images can give false alarms about the potatoes. Keep a small hand-checked sample as the safety net.</p>
 <p class="small rise" style="--i:2">Code and results: <a href="https://github.com/engAmjaadtec/potato-shift-monitor" style="color:#6FB7D6">github.com/engAmjaadtec/potato-shift-monitor</a></p>
-<p class="small rise" style="--i:3">Sarah Alzahrani · Amjaad Afana</p>
+<p class="small rise" style="--i:3">Amjaad Afana · Sarah Alzahrani</p>
 {belt(128, 780, 1664)}
 <aside>Thank you. Questions are welcome.</aside>
 </section>'''
